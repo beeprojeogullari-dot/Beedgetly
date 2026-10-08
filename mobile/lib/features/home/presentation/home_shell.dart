@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/l10n/app_strings.dart';
-import '../../core/theme/app_colors.dart';
+import '../../../core/l10n/app_strings.dart';
+import '../../../core/theme/app_colors.dart';
 
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key});
