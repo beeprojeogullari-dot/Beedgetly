@@ -1,0 +1,77 @@
+import asyncio
+import os
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+os.environ["APP_ENV"] = "test"
+os.environ.setdefault(
+    "TEST_DATABASE_URL", "postgresql+asyncpg://beedget:beedget@localhost:5432/beedget_test"
+)
+os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
+
+import asyncpg  # noqa: E402
+import httpx  # noqa: E402
+import pytest  # noqa: E402
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+
+from app.core import firebase  # noqa: E402
+from app.core.db import engine  # noqa: E402
+from app.main import app  # noqa: E402
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+async def _ensure_database(url: str) -> None:
+    dsn = url.replace("postgresql+asyncpg://", "postgresql://")
+    base, _, name = dsn.rpartition("/")
+    conn = await asyncpg.connect(f"{base}/postgres")
+    try:
+        exists = await conn.fetchval("SELECT 1 FROM pg_database WHERE datname = $1", name)
+        if not exists:
+            await conn.execute(f'CREATE DATABASE "{name}"')
+    finally:
+        await conn.close()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _database() -> None:
+    asyncio.run(_ensure_database(os.environ["DATABASE_URL"]))
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+    command.upgrade(cfg, "head")
+
+
+@pytest.fixture(autouse=True)
+async def _clean_tables() -> AsyncIterator[None]:
+    yield
+    async with engine.begin() as conn:
+        await conn.execute(text("TRUNCATE users CASCADE"))
+
+
+@pytest.fixture(autouse=True)
+def fake_firebase(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Tokens look like `uid|email`; deleted uids are collected in the returned list."""
+    deleted: list[str] = []
+
+    def verify(token: str) -> dict | None:
+        if "|" not in token:
+            return None
+        uid, email = token.split("|", 1)
+        return {"uid": uid, "email": email or None}
+
+    monkeypatch.setattr(firebase, "verify_id_token", verify)
+    monkeypatch.setattr(firebase, "delete_firebase_user", deleted.append)
+    return deleted
+
+
+@pytest.fixture
+async def client() -> AsyncIterator[httpx.AsyncClient]:
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test/api/v1") as c:
+        yield c
+
+
+def auth(uid: str, email: str | None = None) -> dict[str, str]:
+    return {"Authorization": f"Bearer {uid}|{email or f'{uid}@example.com'}"}

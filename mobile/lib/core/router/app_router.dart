@@ -1,37 +1,54 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/auth/presentation/login_placeholder.dart';
+import '../../features/auth/data/session_controller.dart';
+import '../../features/auth/presentation/claim_username_screen.dart';
+import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/register_screen.dart';
+import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
-import '../../features/onboarding/presentation/profile_setup_placeholder.dart';
-import 'auth_gate.dart';
+import '../../features/onboarding/presentation/profile_setup_screen.dart';
+import '../../features/profile/presentation/profile_edit_screen.dart';
+
+const _authRoutes = {'/login', '/register'};
+
+String? sessionRedirect(SessionStatus status, String location) {
+  String? only(String target) => location == target ? null : target;
+
+  return switch (status) {
+    SessionStatus.loading || SessionStatus.error || SessionStatus.firebaseMissing => only('/splash'),
+    SessionStatus.signedOut => _authRoutes.contains(location) ? null : '/login',
+    SessionStatus.needsUsername => only('/claim-username'),
+    SessionStatus.needsProfile => only('/profile-setup'),
+    SessionStatus.ready => const {'/splash', '/login', '/register', '/claim-username', '/profile-setup'}
+            .contains(location)
+        ? '/'
+        : null,
+  };
+}
 
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final gate = ref.watch(authGateProvider);
+  final session = ref.watch(sessionProvider);
 
-  return GoRouter(
-    initialLocation: '/',
-    refreshListenable: gate,
-    redirect: (context, state) {
-      final loc = state.matchedLocation;
-      if (!gate.signedIn) {
-        return loc == '/login' ? null : '/login';
-      }
-      if (!gate.profileCompleted) {
-        return loc == '/profile-setup' ? null : '/profile-setup';
-      }
-      if (loc == '/login' || loc == '/profile-setup') {
-        return '/';
-      }
-      return null;
-    },
+  final router = GoRouter(
+    initialLocation: '/splash',
+    refreshListenable: session,
+    redirect: (context, state) => sessionRedirect(session.status, state.matchedLocation),
     routes: [
-      GoRoute(path: '/login', builder: (context, state) => const LoginPlaceholder()),
+      GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(path: '/register', builder: (context, state) => const RegisterScreen()),
+      GoRoute(path: '/claim-username', builder: (context, state) => const ClaimUsernameScreen()),
+      GoRoute(path: '/profile-setup', builder: (context, state) => const ProfileSetupScreen()),
       GoRoute(
-        path: '/profile-setup',
-        builder: (context, state) => const ProfileSetupPlaceholder(),
+        path: '/',
+        builder: (context, state) => const HomeShell(),
+        routes: [
+          GoRoute(path: 'profile/edit', builder: (context, state) => const ProfileEditScreen()),
+        ],
       ),
-      GoRoute(path: '/', builder: (context, state) => const HomeShell()),
     ],
   );
+  ref.onDispose(router.dispose);
+  return router;
 });

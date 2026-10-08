@@ -28,3 +28,13 @@ def verify_id_token(token: str) -> dict | None:
         return auth.verify_id_token(token, app=app)
     except Exception:
         return None
+
+
+def delete_firebase_user(uid: str) -> None:
+    app = init_firebase()
+    if app is None:
+        raise RuntimeError("Firebase is not configured")
+    try:
+        auth.delete_user(uid, app=app)
+    except auth.UserNotFoundError:
+        pass

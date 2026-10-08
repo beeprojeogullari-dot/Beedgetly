@@ -1,37 +1,100 @@
+import 'package:beedget/core/router/app_router.dart';
 import 'package:beedget/core/theme/app_colors.dart';
+import 'package:beedget/core/utils/money.dart';
+import 'package:beedget/features/auth/data/session_controller.dart';
+import 'package:beedget/features/auth/presentation/username_field.dart';
 import 'package:beedget/features/home/presentation/home_shell.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('every theme has a dark background and keeps income/expense colors', () {
-    for (final code in [
-      'theme_dark_gold',
-      'theme_midnight_blue',
-      'theme_emerald',
-      'theme_amethyst',
-      'theme_copper',
-    ]) {
-      final colors = AppColors.byCode(code);
-      expect(colors.background.computeLuminance(), lessThan(0.05), reason: code);
-      expect(colors.income, AppColors.darkGold.income);
-      expect(colors.expense, AppColors.darkGold.expense);
-    }
+  group('themes', () {
+    test('every theme has a dark background and keeps income/expense colors', () {
+      for (final code in [
+        'theme_dark_gold',
+        'theme_midnight_blue',
+        'theme_emerald',
+        'theme_amethyst',
+        'theme_copper',
+      ]) {
+        final colors = AppColors.byCode(code);
+        expect(colors.background.computeLuminance(), lessThan(0.05), reason: code);
+        expect(colors.income, AppColors.darkGold.income);
+        expect(colors.expense, AppColors.darkGold.expense);
+      }
+    });
+
+    test('unknown theme code falls back to dark gold', () {
+      expect(AppColors.byCode('nope'), AppColors.darkGold);
+    });
   });
 
-  test('unknown theme code falls back to dark gold', () {
-    expect(AppColors.byCode('nope'), AppColors.darkGold);
+  group('Money', () {
+    test('parses Turkish input', () {
+      expect(Money.tryParseTr('45.000')?.kurus, 4500000);
+      expect(Money.tryParseTr('45000,5')?.kurus, 4500050);
+      expect(Money.tryParseTr('1.234.567,89')?.kurus, 123456789);
+      expect(Money.tryParseTr(' 250 ₺')?.kurus, 25000);
+      expect(Money.tryParseTr('12,345'), isNull);
+      expect(Money.tryParseTr('abc'), isNull);
+      expect(Money.tryParseTr('4.50'), isNull);
+    });
+
+    test('round-trips the API format without floating point', () {
+      expect(Money.fromApi('52000.50').toApi(), '52000.50');
+      expect(Money.fromApi('0.1').kurus, 10);
+      expect(Money.fromApi('7').toApi(), '7.00');
+      expect(Money.fromApi('52000.50').toInput(), '52000,50');
+    });
   });
 
-  testWidgets('home shell renders on dark gold background', (tester) async {
+  test('username validation matches backend rules', () {
+    expect(validateUsername('ali_42'), isNull);
+    expect(validateUsername('Ayse.K'), isNull);
+    expect(validateUsername('ab'), isNotNull);
+    expect(validateUsername('a' * 21), isNotNull);
+    expect(validateUsername('çiğdem'), isNotNull);
+    expect(validateUsername('has space'), isNotNull);
+  });
+
+  group('router guard', () {
+    test('signed-out users only reach login and register', () {
+      expect(sessionRedirect(SessionStatus.signedOut, '/'), '/login');
+      expect(sessionRedirect(SessionStatus.signedOut, '/register'), isNull);
+      expect(sessionRedirect(SessionStatus.signedOut, '/login'), isNull);
+    });
+
+    test('profile setup cannot be skipped', () {
+      expect(sessionRedirect(SessionStatus.needsProfile, '/'), '/profile-setup');
+      expect(sessionRedirect(SessionStatus.needsProfile, '/profile/edit'), '/profile-setup');
+      expect(sessionRedirect(SessionStatus.needsProfile, '/profile-setup'), isNull);
+    });
+
+    test('ready users leave auth screens for home', () {
+      expect(sessionRedirect(SessionStatus.ready, '/login'), '/');
+      expect(sessionRedirect(SessionStatus.ready, '/profile-setup'), '/');
+      expect(sessionRedirect(SessionStatus.ready, '/profile/edit'), isNull);
+    });
+
+    test('unfinished registration goes to username claim', () {
+      expect(sessionRedirect(SessionStatus.needsUsername, '/'), '/claim-username');
+    });
+  });
+
+  testWidgets('home shell renders four tabs and the add button', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(brightness: Brightness.dark, extensions: const [AppColors.darkGold]),
-        home: const HomeShell(),
+      ProviderScope(
+        child: MaterialApp(
+          theme: ThemeData(brightness: Brightness.dark, extensions: const [AppColors.darkGold]),
+          home: const HomeShell(),
+        ),
       ),
     );
-    expect(find.text('Beedget'), findsOneWidget);
-    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffold.backgroundColor, AppColors.darkGold.background);
+    for (final label in ['Raporlar', 'Pazar', 'Profil']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('Ana Sayfa'), findsNWidgets(2));
+    expect(find.byTooltip('İşlem ekle'), findsOneWidget);
   });
 }

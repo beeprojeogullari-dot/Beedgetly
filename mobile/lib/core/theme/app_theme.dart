@@ -5,6 +5,7 @@ import 'app_colors.dart';
 
 class AppTheme {
   static const double radius = 16;
+  static const double minTapTarget = 48;
 
   static ThemeData material(AppColors colors) {
     final base = ThemeData(
@@ -13,27 +14,42 @@ class AppTheme {
       scaffoldBackgroundColor: colors.background,
     );
 
-    final heading = GoogleFonts.playfairDisplayTextTheme(base.textTheme).apply(
-      bodyColor: colors.textPrimary,
-      displayColor: colors.textPrimary,
-    );
-    final body = GoogleFonts.interTextTheme(heading).apply(
-      bodyColor: colors.textPrimary,
-      displayColor: colors.textPrimary,
-    );
+    final body = GoogleFonts.interTextTheme(base.textTheme);
+    TextStyle? serif(TextStyle? style) => GoogleFonts.playfairDisplay(textStyle: style);
+    final textTheme = body
+        .copyWith(
+          displayLarge: serif(body.displayLarge),
+          displayMedium: serif(body.displayMedium),
+          displaySmall: serif(body.displaySmall),
+          headlineLarge: serif(body.headlineLarge),
+          headlineMedium: serif(body.headlineMedium),
+          headlineSmall: serif(body.headlineSmall),
+          titleLarge: serif(body.titleLarge),
+        )
+        .apply(bodyColor: colors.textPrimary, displayColor: colors.textPrimary);
+
+    final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
+    OutlineInputBorder outline(Color color) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radius),
+          borderSide: BorderSide(color: color),
+        );
 
     return base.copyWith(
       colorScheme: ColorScheme.dark(
         primary: colors.primary,
         onPrimary: colors.onPrimary,
+        secondary: colors.primaryDim,
         surface: colors.surface,
         onSurface: colors.textPrimary,
+        surfaceContainerHighest: colors.surfaceAlt,
+        outline: colors.border,
         error: colors.expense,
       ),
-      textTheme: body,
+      textTheme: textTheme,
       cardTheme: CardThemeData(
         color: colors.surface,
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
           side: BorderSide(color: colors.border),
@@ -43,8 +59,70 @@ class AppTheme {
         backgroundColor: colors.background,
         foregroundColor: colors.textPrimary,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        titleTextStyle: textTheme.titleLarge,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: colors.surface,
+        labelStyle: TextStyle(color: colors.textMuted),
+        hintStyle: TextStyle(color: colors.textMuted),
+        helperStyle: TextStyle(color: colors.textMuted),
+        border: outline(colors.border),
+        enabledBorder: outline(colors.border),
+        focusedBorder: outline(colors.primary),
+        errorBorder: outline(colors.expense),
+        focusedErrorBorder: outline(colors.expense),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
+          minimumSize: const Size.fromHeight(minTapTarget + 4),
+          shape: rounded,
+          textStyle: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colors.primary,
+          minimumSize: const Size.fromHeight(minTapTarget + 4),
+          side: BorderSide(color: colors.border),
+          shape: rounded,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: colors.primary,
+          minimumSize: const Size(minTapTarget, minTapTarget),
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: colors.primary,
+        foregroundColor: colors.onPrimary,
+        shape: const CircleBorder(),
+      ),
+      bottomAppBarTheme: BottomAppBarThemeData(color: colors.surface),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: colors.surfaceAlt,
+        contentTextStyle: TextStyle(color: colors.textPrimary),
+        behavior: SnackBarBehavior.floating,
+        shape: rounded,
+      ),
+      dialogTheme: DialogThemeData(backgroundColor: colors.surface, shape: rounded),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: colors.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: colors.textMuted,
+        minTileHeight: minTapTarget + 8,
       ),
       dividerColor: colors.border,
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: colors.primary),
       extensions: [colors],
     );
   }

@@ -39,5 +39,11 @@ def install_error_handlers(app: FastAPI) -> None:
     async def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
         first = exc.errors()[0] if exc.errors() else {}
         field = ".".join(str(p) for p in first.get("loc", ()) if p not in ("body", "query", "path"))
-        message = f"Geçersiz alan: {field}." if field else "Girilen bilgiler geçersiz."
+        raw = str(first.get("msg", ""))
+        if first.get("type") == "value_error" and raw.startswith("Value error, "):
+            message = raw.removeprefix("Value error, ")
+        elif field:
+            message = f"Geçersiz alan: {field}."
+        else:
+            message = "Girilen bilgiler geçersiz."
         return JSONResponse(status_code=422, content={"code": "validation_error", "message": message})

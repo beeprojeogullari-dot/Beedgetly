@@ -1,5 +1,4 @@
-from sqlalchemy.orm import DeclarativeBase
+from app.models.base import Base
+from app.models.user import Education, Gender, User, UserProfile
 
-
-class Base(DeclarativeBase):
-    pass
+__all__ = ["Base", "Education", "Gender", "User", "UserProfile"]
