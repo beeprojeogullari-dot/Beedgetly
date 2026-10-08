@@ -21,8 +21,8 @@ class SplashScreen extends ConsumerWidget {
           SessionStatus.firebaseMissing => _Message(
               icon: Icons.settings_suggest_outlined,
               title: 'Firebase yapılandırılmadı',
-              message: 'google-services.json dosyasını mobile/android/app/ altına ekleyip '
-                  'uygulamayı yeniden derle. Ayrıntılar README dosyasında.',
+              message: 'mobile klasöründe `flutterfire configure` çalıştırıp uygulamayı '
+                  'yeniden derle. Ayrıntılar README dosyasında.',
             ),
           SessionStatus.error => _Message(
               icon: Icons.cloud_off_outlined,

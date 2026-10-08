@@ -14,5 +14,6 @@
 - Hesap silmede DB silme işlemi Firebase kullanıcısı silinene kadar commit edilmez; Firebase hatasında DB geri alınır.
 - Kayıt sırasında backend adımı başarısız olursa Firebase kullanıcısı istemcide silinir. Firebase hesabı olup DB kaydı olmayan kullanıcı (yarım kayıt) "Kaydını tamamla" ekranında kullanıcı adı seçer.
 - Dart modelleri elle yazılmış `fromJson`/`toJson` kullanıyor; şu an `build_runner` adımı gerekmiyor. Model sayısı artınca `json_serializable`'a geçilebilir.
-- Firebase Android'de `google-services.json` + Gradle eklentisiyle başlatılıyor (`flutterfire configure` gerekmiyor). Dosya yoksa eklenti uygulanmaz ve uygulama kurulum ekranı gösterir.
+- Firebase, Android ve iOS için birlikte `flutterfire configure` ile yapılandırılıyor; `Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)`. Yapılandırma yapılana kadar yer tutucu `firebase_options.dart` hata fırlatır, uygulama kurulum ekranı gösterir. Android ve iOS paket kimliği: `com.beedget.app`.
+- Firebase CLI, Windows tek dosyalık sürümü etkileşimsiz terminalde çalışmadığı için Node.js LTS + `npm install -g firebase-tools` ile kuruldu.
 - 81 il listesi backend (`app/core/cities.py`) ve mobilde (`core/constants/cities.dart`) ayrı tutuluyor; backend doğrulama yapıyor.

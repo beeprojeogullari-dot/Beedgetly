@@ -12,13 +12,24 @@ Arayüz Türkçe. Para birimi TRY (₺). Varsayılan tema karanlık altın.
 
 ## Firebase kurulumu
 
+Android ve iOS birlikte FlutterFire CLI ile yapılandırılır. Gereken araçlar: Node.js, `npm install -g firebase-tools`, `dart pub global activate flutterfire_cli`.
+
 1. [Firebase Console](https://console.firebase.google.com/) içinde bir proje oluştur.
 2. **Authentication → Sign-in method → E-posta/Şifre**'yi etkinleştir.
-3. Android uygulaması ekle. Paket adı: `com.beedget.app`. İndirdiğin `google-services.json` dosyasını `mobile/android/app/` altına koy.
-4. iOS için `GoogleService-Info.plist` → `mobile/ios/Runner/` (iOS bundle id'sini Xcode'da `com.beedget.app` yap).
+3. Terminalde bir kez giriş yap: `firebase login`
+4. Uygulamaları oluştur ve yapılandırma dosyalarını üret:
+
+   ```powershell
+   cd mobile
+   flutterfire configure --project=<firebase-proje-id> --platforms=android,ios --android-package-name=com.beedget.app --ios-bundle-id=com.beedget.app
+   ```
+
+   Bu komut `lib/firebase_options.dart`, `android/app/google-services.json` ve `ios/Runner/GoogleService-Info.plist` dosyalarını yazar. Android ve iOS paket kimliği ikisi de `com.beedget.app`.
 5. **Project settings → Service accounts → Generate new private key**. İnen dosyayı `backend/firebase-service-account.json` olarak kaydet.
 
-Bu dosyalar `.gitignore` içinde. Repo'ya girmez. `google-services.json` yoksa uygulama yine derlenir, açılışta "Firebase yapılandırılmadı" ekranı gösterir.
+`lib/firebase_options.dart` repo'ya girer (içindeki anahtarlar gizli değildir, uygulamayı tanımlar). Servis hesabı anahtarı gizlidir ve `.gitignore` içindedir. `flutterfire configure` çalışmadan önce uygulama derlenir ve açılışta "Firebase yapılandırılmadı" ekranı gösterir.
+
+iOS derlemesi için macOS ve Xcode gerekir; Podfile'da en az `platform :ios, '13.0'` olmalıdır.
 
 ## Backend
 
