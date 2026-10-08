@@ -1,4 +1,4 @@
-package com.beedget.app
+package com.beedgetly.app
 
 import io.flutter.embedding.android.FlutterActivity
 

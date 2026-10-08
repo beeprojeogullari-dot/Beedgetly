@@ -1,9 +1,9 @@
-import 'package:beedget/core/router/app_router.dart';
-import 'package:beedget/core/theme/app_colors.dart';
-import 'package:beedget/core/utils/money.dart';
-import 'package:beedget/features/auth/data/session_controller.dart';
-import 'package:beedget/features/auth/presentation/username_field.dart';
-import 'package:beedget/features/home/presentation/home_shell.dart';
+import 'package:beedgetly/core/router/app_router.dart';
+import 'package:beedgetly/core/theme/app_colors.dart';
+import 'package:beedgetly/core/utils/money.dart';
+import 'package:beedgetly/features/auth/data/session_controller.dart';
+import 'package:beedgetly/features/auth/presentation/username_field.dart';
+import 'package:beedgetly/features/home/presentation/home_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

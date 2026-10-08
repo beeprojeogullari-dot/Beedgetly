@@ -1,11 +1,11 @@
-# Beedget — Kişisel Ekonomi Asistanı
+# Beedgetly — Kişisel Ekonomi Asistanı
 
 Arayüz Türkçe. Para birimi TRY (₺). Varsayılan tema karanlık altın.
 
 ## Gereksinimler
 
 - Python 3.12
-- Flutter stable (bu makinede `C:\Users\bertu\dev\flutter`, PATH'e ekli)
+- Flutter stable (bu makinede `D:\dev\flutter`, PATH'e ekli)
 - Docker Desktop + WSL 2 (Postgres 16 için)
 - Android SDK (Android Studio → SDK Manager → *Android SDK Command-line Tools* kurulu olmalı, ardından `flutter doctor --android-licenses`)
 - Firebase projesi (e-posta/şifre kimliği)
@@ -21,10 +21,10 @@ Android ve iOS birlikte FlutterFire CLI ile yapılandırılır. Gereken araçlar
 
    ```powershell
    cd mobile
-   flutterfire configure --project=<firebase-proje-id> --platforms=android,ios --android-package-name=com.beedget.app --ios-bundle-id=com.beedget.app
+   flutterfire configure --project=<firebase-proje-id> --platforms=android,ios --android-package-name=com.beedgetly.app --ios-bundle-id=com.beedgetly.app
    ```
 
-   Bu komut `lib/firebase_options.dart`, `android/app/google-services.json` ve `ios/Runner/GoogleService-Info.plist` dosyalarını yazar. Android ve iOS paket kimliği ikisi de `com.beedget.app`.
+   Bu komut `lib/firebase_options.dart`, `android/app/google-services.json` ve `ios/Runner/GoogleService-Info.plist` dosyalarını yazar. Android ve iOS paket kimliği ikisi de `com.beedgetly.app`.
 5. **Project settings → Service accounts → Generate new private key**. İnen dosyayı `backend/firebase-service-account.json` olarak kaydet.
 
 `lib/firebase_options.dart` repo'ya girer (içindeki anahtarlar gizli değildir, uygulamayı tanımlar). Servis hesabı anahtarı gizlidir ve `.gitignore` içindedir. `flutterfire configure` çalışmadan önce uygulama derlenir ve açılışta "Firebase yapılandırılmadı" ekranı gösterir.
@@ -47,7 +47,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 - Sağlık kontrolü: `GET http://127.0.0.1:8000/health`
 - API dokümanı: `http://127.0.0.1:8000/docs`
 - Seed: `python -m app.seed`
-- Test: `pytest` (Postgres açık olmalı; testler `beedget_test` veritabanını kendisi oluşturur ve migration'ları uygular)
+- Test: `pytest` (Postgres açık olmalı; testler `beedgetly_test` veritabanını kendisi oluşturur ve migration'ları uygular)
 
 ## Mobil
 

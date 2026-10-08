@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.beedget.app"
+    namespace = "com.beedgetly.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,7 +15,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.beedget.app"
+        applicationId = "com.beedgetly.app"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

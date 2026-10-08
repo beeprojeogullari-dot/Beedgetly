@@ -25,13 +25,13 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [firebaseReadyProvider.overrideWithValue(firebaseReady)],
-      child: const BeedgetApp(),
+      child: const BeedgetlyApp(),
     ),
   );
 }
 
-class BeedgetApp extends ConsumerWidget {
-  const BeedgetApp({super.key});
+class BeedgetlyApp extends ConsumerWidget {
+  const BeedgetlyApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,7 +39,7 @@ class BeedgetApp extends ConsumerWidget {
     final router = ref.watch(appRouterProvider);
 
     return MaterialApp.router(
-      title: 'Beedget',
+      title: 'Beedgetly',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.material(theme),
       darkTheme: AppTheme.material(theme),

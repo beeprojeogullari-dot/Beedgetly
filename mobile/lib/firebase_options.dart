@@ -51,18 +51,17 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCF1gVBlFIGPbpANKIhBRpj1iAV8LfYLDQ',
-    appId: '1:41202845577:android:cc88a468c6e8652a930358',
+    appId: '1:41202845577:android:282bfcbb9df38400930358',
     messagingSenderId: '41202845577',
     projectId: 'beedgetly',
     storageBucket: 'beedgetly.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBG6NfSbmo7nvIKuvgmFOGI5s7gUQv0ziE',
-    appId: '1:41202845577:ios:62f236d6ba734ebf930358',
+    appId: '1:41202845577:ios:84c532142566aa85930358',
     messagingSenderId: '41202845577',
     projectId: 'beedgetly',
     storageBucket: 'beedgetly.firebasestorage.app',
-    iosBundleId: 'com.beedget.app',
+    iosBundleId: 'com.beedgetly.app',
   );
 }

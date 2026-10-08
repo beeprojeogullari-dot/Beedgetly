@@ -8,7 +8,7 @@ class Settings(BaseSettings):
 
     app_env: str = "dev"
     api_prefix: str = "/api/v1"
-    database_url: str = "postgresql+asyncpg://beedget:beedget@localhost:5432/beedget"
+    database_url: str = "postgresql+asyncpg://beedgetly:beedgetly@localhost:5432/beedgetly"
     cors_origins: str = "http://localhost,http://127.0.0.1"
     firebase_credentials_path: str = "./firebase-service-account.json"
     tz: str = "Europe/Istanbul"

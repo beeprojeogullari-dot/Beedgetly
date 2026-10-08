@@ -1,4 +1,4 @@
 class AppStrings {
   static const currencyName = 'coin';
-  static const appName = 'Beedget';
+  static const appName = 'Beedgetly';
 }

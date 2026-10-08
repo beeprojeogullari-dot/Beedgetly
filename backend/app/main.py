@@ -16,7 +16,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await engine.dispose()
 
 
-app = FastAPI(title="Beedget API", lifespan=lifespan)
+app = FastAPI(title="Beedgetly API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

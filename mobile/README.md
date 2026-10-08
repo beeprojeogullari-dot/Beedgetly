@@ -1,4 +1,4 @@
-# beedget
+# beedgetly
 
 A new Flutter project.
 

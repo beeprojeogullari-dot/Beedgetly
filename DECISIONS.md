@@ -1,9 +1,10 @@
 # Kararlar
 
-- Proje klasör adı: Beedget (`C:\Users\bertu\Beedget`).
+- Uygulama adı Beedget'ten **Beedgetly**'ye değiştirildi. Proje klasörü `D:\Beedgetly`, Dart paketi `beedgetly`, Android/iOS kimliği `com.beedgetly.app`, veritabanı/kullanıcı `beedgetly`. Firebase proje kimliği zaten `beedgetly`; yeni kimlikle Android ve iOS uygulamaları yeniden kaydedildi.
+- C diski dolduğu için geliştirme araçları D'ye taşındı: Flutter `D:\dev\flutter`, Pub önbelleği `D:\dev\pub-cache` (`PUB_CACHE`), Gradle `D:\dev\.gradle` (`GRADLE_USER_HOME`), Android SDK `D:\Android\Sdk`, emülatörler `D:\Android\avd` (`ANDROID_AVD_HOME`), WSL Ubuntu `D:\WSL\Ubuntu`, Docker verisi `D:\Docker\DockerDesktopWSL`.
 - Tipografi için `google_fonts` eklendi (Playfair Display + Inter); spec paket listesinde yoktu. 9.x sürümü Flutter'ın `material` paketi yerine `material_ui` kullandığı için 8.x'e sabitlendi.
 - Git winget ile kuruldu; repo `main` dalıyla başlatıldı.
-- Flutter SDK, winget'te resmi paket olmadığı için `C:\Users\bertu\dev\flutter` altına stable dalından klonlandı ve kullanıcı PATH'ine eklendi.
+- Flutter SDK, winget'te resmi paket olmadığı için stable dalından klonlandı ve kullanıcı PATH'ine eklendi.
 - Paketler Flutter 3.47 ile uyumlu son ana sürümlere yükseltildi (Riverpod 3, go_router 18, fl_chart 1.x, intl 0.20).
 - Windows'ta `zoneinfo` için `tzdata` bağımlılığı eklendi (Europe/Istanbul hesapları).
 - Streak ödülleri (günlük 5, 7./14./21. gün bonusları) `Settings` içinde, ortam değişkeniyle değiştirilebilir.
@@ -14,6 +15,6 @@
 - Hesap silmede DB silme işlemi Firebase kullanıcısı silinene kadar commit edilmez; Firebase hatasında DB geri alınır.
 - Kayıt sırasında backend adımı başarısız olursa Firebase kullanıcısı istemcide silinir. Firebase hesabı olup DB kaydı olmayan kullanıcı (yarım kayıt) "Kaydını tamamla" ekranında kullanıcı adı seçer.
 - Dart modelleri elle yazılmış `fromJson`/`toJson` kullanıyor; şu an `build_runner` adımı gerekmiyor. Model sayısı artınca `json_serializable`'a geçilebilir.
-- Firebase, Android ve iOS için birlikte `flutterfire configure` ile yapılandırılıyor; `Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)`. Yapılandırma yapılana kadar yer tutucu `firebase_options.dart` hata fırlatır, uygulama kurulum ekranı gösterir. Android ve iOS paket kimliği: `com.beedget.app`.
+- Firebase, Android ve iOS için birlikte `flutterfire configure` ile yapılandırılıyor; `Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)`. Yapılandırma yapılana kadar yer tutucu `firebase_options.dart` hata fırlatır, uygulama kurulum ekranı gösterir. Android ve iOS paket kimliği: `com.beedgetly.app`.
 - Firebase CLI, Windows tek dosyalık sürümü etkileşimsiz terminalde çalışmadığı için Node.js LTS + `npm install -g firebase-tools` ile kuruldu.
 - 81 il listesi backend (`app/core/cities.py`) ve mobilde (`core/constants/cities.dart`) ayrı tutuluyor; backend doğrulama yapıyor.

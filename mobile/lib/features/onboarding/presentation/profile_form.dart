@@ -94,6 +94,7 @@ class _ProfileFormState extends State<ProfileForm> {
               suffixText: '₺',
               prefixIcon: Icon(Icons.account_balance_wallet_outlined),
               helperText: 'Tavsiyeler bu tutara oranlanır. Örnek: 45.000 veya 45000,50',
+              helperMaxLines: 2,
             ),
             validator: (v) {
               if ((v ?? '').trim().isEmpty) return 'Aylık net gelir gerekli.';

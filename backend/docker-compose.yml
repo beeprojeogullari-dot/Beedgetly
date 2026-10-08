@@ -2,15 +2,15 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_USER: beedget
-      POSTGRES_PASSWORD: beedget
-      POSTGRES_DB: beedget
+      POSTGRES_USER: beedgetly
+      POSTGRES_PASSWORD: beedgetly
+      POSTGRES_DB: beedgetly
     ports:
       - "5432:5432"
     volumes:
-      - beedget_pgdata:/var/lib/postgresql/data
+      - beedgetly_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U beedget -d beedget"]
+      test: ["CMD-SHELL", "pg_isready -U beedgetly -d beedgetly"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -19,7 +19,7 @@ services:
     build: .
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+asyncpg://beedget:beedget@db:5432/beedget
+      DATABASE_URL: postgresql+asyncpg://beedgetly:beedgetly@db:5432/beedgetly
     depends_on:
       db:
         condition: service_healthy
@@ -27,4 +27,4 @@ services:
       - "8000:8000"
 
 volumes:
-  beedget_pgdata:
+  beedgetly_pgdata:
