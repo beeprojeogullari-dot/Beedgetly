@@ -1,10 +1,15 @@
 import 'package:beedgetly/core/router/app_router.dart';
 import 'package:beedgetly/core/theme/app_colors.dart';
+import 'package:beedgetly/core/utils/dates.dart';
 import 'package:beedgetly/core/utils/money.dart';
 import 'package:beedgetly/features/auth/data/session_controller.dart';
 import 'package:beedgetly/features/auth/presentation/username_field.dart';
 import 'package:beedgetly/features/home/data/daily_series.dart';
 import 'package:beedgetly/features/home/presentation/home_shell.dart';
+import 'package:beedgetly/features/reports/presentation/report_charts.dart';
+import 'package:beedgetly/features/reports/data/report_api.dart';
+import 'package:beedgetly/features/reports/data/report_models.dart';
+import 'package:beedgetly/features/reports/data/report_period.dart';
 import 'package:beedgetly/features/transactions/data/transaction_api.dart';
 import 'package:beedgetly/features/transactions/data/transaction_models.dart';
 import 'package:dio/dio.dart';
@@ -118,11 +123,100 @@ void main() {
     expect(series.every((day) => day.day.month == 10), isTrue);
   });
 
+  test('report periods match the Monday week and calendar month', () async {
+    await initializeDateFormatting('tr');
+    final friday = DateTime(2026, 10, 9);
+    final week = periodRange(ReportPeriod.week, friday);
+    expect(week.start, DateTime(2026, 10, 5));
+    expect(week.end, DateTime(2026, 10, 11));
+    expect(periodRange(ReportPeriod.month, DateTime(2024, 2, 10)).end, DateTime(2024, 2, 29));
+    expect(periodRange(ReportPeriod.year, friday).start, DateTime(2026, 1, 1));
+    expect(periodRange(ReportPeriod.year, friday).end, DateTime(2026, 12, 31));
+    expect(canGoForward(ReportPeriod.month, DateTime(2026, 9, 1), friday), isTrue);
+    expect(canGoForward(ReportPeriod.month, DateTime(2026, 10, 1), friday), isFalse);
+    expect(shiftAnchor(ReportPeriod.week, friday, -1), DateTime(2026, 9, 28));
+    expect(
+      formatPeriodTitle(ReportPeriod.week, week.start, week.end),
+      '05.10.2026 – 11.10.2026',
+    );
+    expect(formatPeriodTitle(ReportPeriod.year, DateTime(2026), DateTime(2026, 12, 31)), '2026');
+  });
+
+  testWidgets('report charts draw bars, a tappable donut, and the net line', (tester) async {
+    await initializeDateFormatting('tr');
+    final series = [
+      ReportBucket(
+        label: 'Pzt',
+        start: DateTime(2026, 10, 5),
+        end: DateTime(2026, 10, 5),
+        income: Money.fromKurus(0),
+        expense: Money.fromKurus(10000),
+      ),
+      ReportBucket(
+        label: 'Sal',
+        start: DateTime(2026, 10, 6),
+        end: DateTime(2026, 10, 6),
+        income: Money.fromKurus(40000),
+        expense: Money.fromKurus(0),
+      ),
+    ];
+    final slices = [
+      CategorySlice(
+        categoryId: '1',
+        name: 'Yemek',
+        colorHex: '#E5645A',
+        amount: Money.fromKurus(15000),
+        share: 0.75,
+      ),
+      CategorySlice(
+        categoryId: '2',
+        name: 'Ulaşım',
+        colorHex: '#6EA8FE',
+        amount: Money.fromKurus(5000),
+        share: 0.25,
+      ),
+    ];
+    var selected = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(brightness: Brightness.dark, extensions: const [AppColors.darkGold]),
+        home: Scaffold(
+          body: ListView(
+            children: [
+              IncomeExpenseChart(series: series),
+              CategoryDonut(
+                slices: slices,
+                selected: selected,
+                emptyMessage: 'Bu dönemde gider kaydı yok.',
+                onSelect: (index) => selected = index,
+              ),
+              NetLineChart(
+                series: series,
+                netSeries: [Money.fromKurus(-10000), Money.fromKurus(30000)],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pzt'), findsWidgets);
+    expect(find.text('Yemek'), findsWidgets);
+    expect(find.textContaining('150'), findsWidgets);
+    await tester.tap(find.text('Ulaşım'));
+    expect(selected, 1);
+  });
+
   testWidgets('home shell renders four tabs and the add button', (tester) async {
     await initializeDateFormatting('tr');
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [transactionApiProvider.overrideWithValue(_EmptyTransactions())],
+        overrides: [
+          transactionApiProvider.overrideWithValue(_EmptyTransactions()),
+          reportApiProvider.overrideWithValue(_EmptyReports()),
+        ],
         child: MaterialApp(
           theme: ThemeData(brightness: Brightness.dark, extensions: const [AppColors.darkGold]),
           home: const HomeShell(),
@@ -136,7 +230,39 @@ void main() {
     }
     expect(find.text('Ana Sayfa'), findsNWidgets(2));
     expect(find.byTooltip('İşlem ekle'), findsOneWidget);
+
+    await tester.tap(find.text('Raporlar'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Haftalık'), findsOneWidget);
+    expect(find.text('Aylık'), findsOneWidget);
+    expect(find.text('Yıllık'), findsOneWidget);
+    expect(find.text('Bu dönemde işlem yok.'), findsOneWidget);
+    expect(find.text('Tasarruf oranı'), findsOneWidget);
   });
+}
+
+class _EmptyReports extends ReportApi {
+  _EmptyReports() : super(Dio());
+
+  @override
+  Future<ReportSummary> summary({required ReportPeriod period, required DateTime anchor}) async {
+    final range = periodRange(period, anchor);
+    return ReportSummary(
+      period: period,
+      anchor: dateOnly(anchor),
+      start: range.start,
+      end: range.end,
+      income: Money.fromKurus(0),
+      expense: Money.fromKurus(0),
+      net: Money.fromKurus(0),
+      savingsRate: null,
+      series: const [],
+      netSeries: const [],
+      expenseCategories: const [],
+      incomeCategories: const [],
+    );
+  }
 }
 
 class _EmptyTransactions extends TransactionApi {

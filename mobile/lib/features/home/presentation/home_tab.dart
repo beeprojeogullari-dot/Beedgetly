@@ -346,12 +346,12 @@ class _Shortcuts extends StatelessWidget {
         _Shortcut(
           icon: Icons.event_repeat_outlined,
           label: 'Sabit Giderler',
-          onTap: () => showMessage(context, 'Bu bölüm sonraki aşamada geliyor.'),
+          onTap: () => context.push('/fixed-expenses'),
         ),
         _Shortcut(
           icon: Icons.local_fire_department_outlined,
           label: 'Alışkanlıklar',
-          onTap: () => showMessage(context, 'Bu bölüm sonraki aşamada geliyor.'),
+          onTap: () => context.push('/habits'),
         ),
         _Shortcut(
           icon: Icons.flag_outlined,
@@ -361,7 +361,7 @@ class _Shortcuts extends StatelessWidget {
         _Shortcut(
           icon: Icons.bolt_outlined,
           label: 'Streak',
-          onTap: () => showMessage(context, 'Bu bölüm sonraki aşamada geliyor.'),
+          onTap: () => context.push('/streak'),
         ),
       ],
     );

@@ -30,5 +30,9 @@ ICON_KEYS = frozenset(
         "directions_car",
         "child_care",
         "sports_esports",
+        "smoking_rooms",
+        "local_bar",
+        "casino",
+        "lunch_dining",
     }
 )

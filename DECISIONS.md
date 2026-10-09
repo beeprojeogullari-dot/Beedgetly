@@ -10,7 +10,7 @@
 - Streak ödülleri (günlük 5, 7./14./21. gün bonusları) `Settings` içinde, ortam değişkeniyle değiştirilebilir.
 - Hata yanıtları tek formatta: `{ "code", "message" }`; FastAPI'nin `{"detail": ...}` biçimi global handler ile dönüştürülür.
 - Migration'lar faz faz ekleniyor (0001, 0002, …). Spec "tek başlangıç migration'ı" diyor; yayından önce tek dosyaya birleştirilecek.
-- `POST /auth/register` şimdilik yalnızca kullanıcıyı oluşturuyor; `streaks`, `user_equipped` ve varsayılan öğe sahipliği ilgili tablolar gelince (Faz 5–6) aynı akışa eklenecek.
+- `POST /auth/register` kullanıcıyla birlikte boş bir seri satırı oluşturur. `user_equipped` ve varsayılan pazar öğeleri Faz 6'da aynı akışa eklenecek.
 - Kullanıcı adı sunucuda küçük harfe çevrilip saklanır; benzersizlik `citext` ile büyük/küçük harf duyarsız.
 - Hesap silmede DB silme işlemi Firebase kullanıcısı silinene kadar commit edilmez; Firebase hatasında DB geri alınır.
 - Kayıt sırasında backend adımı başarısız olursa Firebase kullanıcısı istemcide silinir. Firebase hesabı olup DB kaydı olmayan kullanıcı (yarım kayıt) "Kaydını tamamla" ekranında kullanıcı adı seçer.
@@ -25,3 +25,7 @@
 - Özel kategori adı, aynı türdeki sistem kategorisiyle de çakışamaz; listede iki "Yemek" görünmesin.
 - İşlem listesi, sayfadan bağımsız aralık toplamı döner. Sayfalama imleci `(occurred_on, id)` çiftinin azalan sırasıdır.
 - `transactions.fixed_expense_id` ve `period` sütunları Faz 4'te bağlanmak üzere şimdiden eklendi. Kategori silinince işlemler uygulama katmanında "Diğer"e taşınır.
+- Rapor haftası Pazartesi başlar. Aylık seri takvim günü, yıllık seri 12 aydır. Tasarruf oranı `(gelir − gider) / gelir`; gelir 0 ise `null`. Varsayılan dönem içinde bulunulan aydır. Sonraki ok, bugünü içeren dönemin ötesine geçmez.
+- Sabit gider "bu ay toplam"ı, bu ay vadesi gelen aktif kalemlerin planlanan tutarıdır; yapılan ödemelerin toplamı değildir. Gelir oranı profildeki aylık net gelire bakar. Yıllık kalem yalnızca `due_month` içinde ödenir. 31. gün, o ay yoksa ayın son gününe kayar. Erken ödemenin işlem tarihi bugündür. Kalem silinince gider kaydı kalır, bağlantı boşalır. Kategori silinince sabit giderler de "Diğer"e taşınır.
+- Alışkanlık özeti `day` ve `week` seçilen ayı, `month` seçilen yılı kapsar. Haftalar ayın içine kırpılır. Gün/hafta kartlarında yıllıklaştırma toplam × 12, yıl görünümünde yıl toplamıdır. Alışkanlık kayıtları işlem değildir. Tür güncelleme ve silme spec dışında bırakıldı. Varsayılan birim fiyatlar tohum sabitleridir.
+- Seri satırı kayıt sırasında oluşur; eski hesapta yoksa ilk check-in oluşturur. 21. günün ertesi girişi yeni döngüyü 1'den başlatır ve `completed_cycles` artar. Ara verilirse döngü sayacı artmaz. Günlük ödül ve 7/14/21 bonusları ayrı ledger satırıdır. Varsayılan alevin üç aşaması 1–6, 7–13 ve 14–21'dir. Kuşanılan simge Faz 6'da gelir. Takvimde ilk check-in'den önceki günler kaçırılmış sayılmaz.

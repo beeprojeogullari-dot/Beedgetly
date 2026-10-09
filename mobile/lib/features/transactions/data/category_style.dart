@@ -30,6 +30,10 @@ const categoryIconKeys = [
   'directions_car',
   'child_care',
   'sports_esports',
+  'smoking_rooms',
+  'local_bar',
+  'casino',
+  'lunch_dining',
 ];
 
 IconData categoryIcon(String key) {
@@ -61,6 +65,10 @@ IconData categoryIcon(String key) {
     'directions_car' => Icons.directions_car_outlined,
     'child_care' => Icons.child_care_outlined,
     'sports_esports' => Icons.sports_esports_outlined,
+    'smoking_rooms' => Icons.smoking_rooms,
+    'local_bar' => Icons.local_bar,
+    'casino' => Icons.casino_outlined,
+    'lunch_dining' => Icons.lunch_dining,
     _ => Icons.category_outlined,
   };
 }

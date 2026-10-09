@@ -117,6 +117,19 @@ class SessionController extends ChangeNotifier {
   Future<void> sendPasswordReset(String email) =>
       _firebase.sendPasswordResetEmail(email: email.trim());
 
+  void setCoins(int coins) {
+    final current = _me;
+    if (current == null || current.coins == coins) return;
+    _me = Me(
+      id: current.id,
+      username: current.username,
+      email: current.email,
+      profileCompleted: current.profileCompleted,
+      coins: coins,
+    );
+    notifyListeners();
+  }
+
   void profileSaved() {
     final me = _me;
     if (me == null) return;

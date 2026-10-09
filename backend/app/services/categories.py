@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
 from app.models import User
-from app.models.finance import Category, CategoryKind, Transaction
+from app.models.finance import Category, CategoryKind, FixedExpense, Transaction
 from app.schemas.finance import CategoryIn, CategoryUpdate
 
 OTHER_CATEGORY_NAME = "Diğer"
@@ -126,6 +126,12 @@ async def delete_category(db: AsyncSession, user: User, category_id) -> None:
     await db.execute(
         update(Transaction)
         .where(Transaction.category_id == category.id)
+        .values(category_id=fallback.id)
+        .execution_options(synchronize_session=False)
+    )
+    await db.execute(
+        update(FixedExpense)
+        .where(FixedExpense.category_id == category.id)
         .values(category_id=fallback.id)
         .execution_options(synchronize_session=False)
     )

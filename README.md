@@ -77,3 +77,6 @@ flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8001/api/v1
 - **Faz 0 (tamam):** iskelet, Postgres, `/health`, Alembic, Flutter kabuğu, 5 tema token'ı, `go_router`, Dio + token interceptor.
 - **Faz 1 (kod tamam, Firebase dosyaları bekleniyor):** kayıt (kullanıcı adı müsaitlik kontrolü), giriş, şifre sıfırlama, `POST /auth/register`, zorunlu profil tamamlama, router guard'ları, profil düzenleme, iki adımlı hesap silme.
 - **Faz 2 (tamam):** sistem ve özel kategoriler, gelir/gider ekleme-düzenleme-silme, tarih aralıklı geçmiş, ana sayfa özet kartları ve son 7 gün grafiği.
+- **Faz 3 (tamam):** `GET /reports/summary`, haftalık/aylık/yıllık gelir-gider çubuğu, kategori halkası, kümülatif net çizgisi, tasarruf oranı.
+- **Faz 4 (tamam):** sabit giderler (bu ay toplamı, gelire oran, gecikti/yaklaşıyor, dönem başına tek ödeme), alışkanlık türleri ve kayıtları, günlük/haftalık/aylık maliyet ve miktar grafikleri.
+- **Faz 5 (tamam):** günlük check-in, 21 günlük seri döngüsü, takvim, coin defteri. Aynı gün ikinci çağrı bakiyeyi değiştirmez.

@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import firebase
 from app.core.errors import AppError
 from app.core.security import FirebaseIdentity
-from app.models import User, UserProfile
+from app.models import Streak, User, UserProfile
 from app.schemas.user import ProfileIn
 
 
@@ -27,6 +27,8 @@ async def register(db: AsyncSession, identity: FirebaseIdentity, username: str) 
     user = User(firebase_uid=identity.uid, username=username, email=identity.email)
     db.add(user)
     try:
+        await db.flush()
+        db.add(Streak(user_id=user.id, current_streak=0, longest_streak=0, completed_cycles=0))
         await db.commit()
     except IntegrityError:
         await db.rollback()

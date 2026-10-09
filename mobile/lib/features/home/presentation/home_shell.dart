@@ -7,6 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_empty.dart';
 import '../../auth/data/session_controller.dart';
 import '../../profile/presentation/profile_tab.dart';
+import '../../reports/presentation/reports_tab.dart';
+import '../../streak/presentation/streak_prompt.dart';
 import 'home_tab.dart';
 
 class HomeShell extends ConsumerStatefulWidget {
@@ -22,6 +24,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   static const _titles = ['Ana Sayfa', 'Raporlar', 'Pazar', 'Profil'];
 
   @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (mounted) recordDailyCheckIn(context, ref);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final session = ref.watch(sessionProvider);
@@ -31,13 +41,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         actions: [
           ListenableBuilder(
             listenable: session,
-            builder: (context, _) => Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Center(
-                child: Text(
-                  '${session.me?.coins ?? 0} ${AppStrings.currencyName}',
-                  style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
-                ),
+            builder: (context, _) => TextButton(
+              style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
+              onPressed: session.me == null ? null : () => context.push('/coins'),
+              child: Text(
+                '${session.me?.coins ?? 0} ${AppStrings.currencyName}',
+                style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -45,11 +54,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ),
       body: IndexedStack(
         index: _index,
-        children: const [
-          HomeTab(),
-          AppEmpty(icon: Icons.bar_chart_outlined, message: 'Raporların burada görünecek.'),
-          AppEmpty(icon: Icons.storefront_outlined, message: 'Pazar yakında açılıyor.'),
-          ProfileTab(),
+        children: [
+          const HomeTab(),
+          ReportsTab(active: _index == 1),
+          const AppEmpty(icon: Icons.storefront_outlined, message: 'Pazar yakında açılıyor.'),
+          const ProfileTab(),
         ],
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,

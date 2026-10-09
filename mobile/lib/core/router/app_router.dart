@@ -6,7 +6,16 @@ import '../../features/auth/presentation/claim_username_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
+import '../../features/fixed_expenses/data/fixed_expense_models.dart';
+import '../../features/fixed_expenses/presentation/fixed_expense_form_screen.dart';
+import '../../features/fixed_expenses/presentation/fixed_expenses_screen.dart';
+import '../../features/habits/data/habit_models.dart';
+import '../../features/habits/presentation/habit_log_form_screen.dart';
+import '../../features/habits/presentation/habit_type_form_screen.dart';
+import '../../features/habits/presentation/habits_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
+import '../../features/streak/presentation/coin_ledger_screen.dart';
+import '../../features/streak/presentation/streak_screen.dart';
 import '../../features/onboarding/presentation/profile_setup_screen.dart';
 import '../../features/profile/presentation/profile_edit_screen.dart';
 import '../../features/transactions/data/transaction_models.dart';
@@ -56,6 +65,29 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               final extra = state.extra;
               if (extra is! TransactionItem) return const MissingTransactionScreen();
               return TransactionFormScreen(existing: extra);
+            },
+          ),
+          GoRoute(path: 'fixed-expenses', builder: (context, state) => const FixedExpensesScreen()),
+          GoRoute(path: 'fixed-expenses/new', builder: (context, state) => const FixedExpenseFormScreen()),
+          GoRoute(
+            path: 'fixed-expenses/:id',
+            builder: (context, state) {
+              final extra = state.extra;
+              if (extra is! FixedExpenseItem) return const MissingFixedExpenseScreen();
+              return FixedExpenseFormScreen(existing: extra);
+            },
+          ),
+          GoRoute(path: 'streak', builder: (context, state) => const StreakScreen()),
+          GoRoute(path: 'coins', builder: (context, state) => const CoinLedgerScreen()),
+          GoRoute(path: 'habits', builder: (context, state) => const HabitsScreen()),
+          GoRoute(path: 'habits/types/new', builder: (context, state) => const HabitTypeFormScreen()),
+          GoRoute(path: 'habits/logs/new', builder: (context, state) => const HabitLogFormScreen()),
+          GoRoute(
+            path: 'habits/logs/:id',
+            builder: (context, state) {
+              final extra = state.extra;
+              if (extra is! HabitLogItem) return const MissingHabitLogScreen();
+              return HabitLogFormScreen(existing: extra);
             },
           ),
         ],

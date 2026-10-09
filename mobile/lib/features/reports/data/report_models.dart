@@ -1,0 +1,132 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/utils/dates.dart';
+import '../../../core/utils/money.dart';
+import '../../transactions/data/category_style.dart';
+import 'report_period.dart';
+
+final _shareFormat = NumberFormat.decimalPercentPattern(locale: 'tr_TR', decimalDigits: 1);
+
+String formatShare(double share) => _shareFormat.format(share);
+
+class CategorySlice {
+  const CategorySlice({
+    required this.categoryId,
+    required this.name,
+    required this.colorHex,
+    required this.amount,
+    required this.share,
+  });
+
+  final String categoryId;
+  final String name;
+  final String colorHex;
+  final Money amount;
+  final double share;
+
+  Color get color => colorFromHex(colorHex);
+
+  factory CategorySlice.fromJson(Map<String, dynamic> json) => CategorySlice(
+        categoryId: json['category_id'] as String,
+        name: json['name'] as String,
+        colorHex: json['color'] as String,
+        amount: Money.fromApi(json['amount']),
+        share: double.parse(json['share'].toString()),
+      );
+}
+
+class ReportBucket {
+  const ReportBucket({
+    required this.label,
+    required this.start,
+    required this.end,
+    required this.income,
+    required this.expense,
+  });
+
+  final String label;
+  final DateTime start;
+  final DateTime end;
+  final Money income;
+  final Money expense;
+
+  factory ReportBucket.fromJson(Map<String, dynamic> json) => ReportBucket(
+        label: json['label'] as String,
+        start: parseIsoDate(json['start'] as String),
+        end: parseIsoDate(json['end'] as String),
+        income: Money.fromApi(json['income']),
+        expense: Money.fromApi(json['expense']),
+      );
+}
+
+class ReportSummary {
+  const ReportSummary({
+    required this.period,
+    required this.anchor,
+    required this.start,
+    required this.end,
+    required this.income,
+    required this.expense,
+    required this.net,
+    required this.savingsRate,
+    required this.series,
+    required this.netSeries,
+    required this.expenseCategories,
+    required this.incomeCategories,
+  });
+
+  final ReportPeriod period;
+  final DateTime anchor;
+  final DateTime start;
+  final DateTime end;
+  final Money income;
+  final Money expense;
+  final Money net;
+  final double? savingsRate;
+  final List<ReportBucket> series;
+  final List<Money> netSeries;
+  final List<CategorySlice> expenseCategories;
+  final List<CategorySlice> incomeCategories;
+
+  bool get isEmpty => income.kurus == 0 && expense.kurus == 0;
+
+  String get savingsLabel {
+    final rate = savingsRate;
+    if (rate == null) return '—';
+    return formatShare(rate);
+  }
+
+  factory ReportSummary.fromJson(Map<String, dynamic> json) {
+    final period = switch (json['period'] as String) {
+      'week' => ReportPeriod.week,
+      'year' => ReportPeriod.year,
+      _ => ReportPeriod.month,
+    };
+    return ReportSummary(
+      period: period,
+      anchor: parseIsoDate(json['anchor'] as String),
+      start: parseIsoDate(json['start'] as String),
+      end: parseIsoDate(json['end'] as String),
+      income: Money.fromApi(json['income']),
+      expense: Money.fromApi(json['expense']),
+      net: Money.fromApi(json['net']),
+      savingsRate: json['savings_rate'] == null ? null : double.parse(json['savings_rate'].toString()),
+      series: [
+        for (final item in json['series'] as List)
+          ReportBucket.fromJson(Map<String, dynamic>.from(item as Map)),
+      ],
+      netSeries: [
+        for (final item in json['net_series'] as List) Money.fromApi(item),
+      ],
+      expenseCategories: [
+        for (final item in json['expense_categories'] as List)
+          CategorySlice.fromJson(Map<String, dynamic>.from(item as Map)),
+      ],
+      incomeCategories: [
+        for (final item in json['income_categories'] as List)
+          CategorySlice.fromJson(Map<String, dynamic>.from(item as Map)),
+      ],
+    );
+  }
+}
