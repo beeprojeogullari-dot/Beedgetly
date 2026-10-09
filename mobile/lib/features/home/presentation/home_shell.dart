@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_empty.dart';
-import '../../../core/widgets/auth_scaffold.dart';
+import '../../auth/data/session_controller.dart';
 import '../../profile/presentation/profile_tab.dart';
+import 'home_tab.dart';
 
-class HomeShell extends StatefulWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
 
   static const _titles = ['Ana Sayfa', 'Raporlar', 'Pazar', 'Profil'];
@@ -20,12 +24,29 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final session = ref.watch(sessionProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(_titles[_index])),
+      appBar: AppBar(
+        title: Text(_titles[_index]),
+        actions: [
+          ListenableBuilder(
+            listenable: session,
+            builder: (context, _) => Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Center(
+                child: Text(
+                  '${session.me?.coins ?? 0} ${AppStrings.currencyName}',
+                  style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: IndexedStack(
         index: _index,
         children: const [
-          AppEmpty(icon: Icons.home_outlined, message: 'Özetin burada görünecek.'),
+          HomeTab(),
           AppEmpty(icon: Icons.bar_chart_outlined, message: 'Raporların burada görünecek.'),
           AppEmpty(icon: Icons.storefront_outlined, message: 'Pazar yakında açılıyor.'),
           ProfileTab(),
@@ -35,7 +56,7 @@ class _HomeShellState extends State<HomeShell> {
       floatingActionButton: FloatingActionButton(
         tooltip: 'İşlem ekle',
         elevation: 6,
-        onPressed: () => showMessage(context, 'İşlem ekleme bir sonraki aşamada geliyor.'),
+        onPressed: () => context.push('/transactions/new'),
         child: const Icon(Icons.add, size: 30),
       ),
       bottomNavigationBar: BottomAppBar(

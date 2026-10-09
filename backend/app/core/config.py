@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://beedgetly:beedgetly@localhost:5432/beedgetly"
     cors_origins: str = "http://localhost,http://127.0.0.1"
     firebase_credentials_path: str = "./firebase-service-account.json"
+    firebase_project_id: str = "beedgetly"
     tz: str = "Europe/Istanbul"
 
     streak_max_days: int = 21

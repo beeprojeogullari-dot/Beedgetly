@@ -3,11 +3,29 @@ import os
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+def _test_database_url() -> str:
+    explicit = os.environ.get("TEST_DATABASE_URL")
+    if explicit:
+        return explicit
+    configured = os.environ.get("DATABASE_URL", "")
+    env_file = BACKEND_DIR / ".env"
+    if not configured and env_file.exists():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line.startswith("DATABASE_URL="):
+                configured = line.split("=", 1)[1].strip().strip('"').strip("'")
+                break
+    if not configured:
+        configured = "postgresql+asyncpg://beedgetly:beedgetly@localhost:5432/beedgetly"
+    base, sep, _name = configured.rpartition("/")
+    return f"{base}/beedgetly_test" if sep else configured
+
+
 os.environ["APP_ENV"] = "test"
-os.environ.setdefault(
-    "TEST_DATABASE_URL", "postgresql+asyncpg://beedgetly:beedgetly@localhost:5432/beedgetly_test"
-)
-os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
+os.environ["DATABASE_URL"] = _test_database_url()
 
 import asyncpg  # noqa: E402
 import httpx  # noqa: E402
@@ -19,8 +37,6 @@ from sqlalchemy import text  # noqa: E402
 from app.core import firebase  # noqa: E402
 from app.core.db import engine  # noqa: E402
 from app.main import app  # noqa: E402
-
-BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 
 async def _ensure_database(url: str) -> None:
@@ -45,6 +61,13 @@ def _database() -> None:
 
 @pytest.fixture(autouse=True)
 async def _clean_tables() -> AsyncIterator[None]:
+    from app.core.db import SessionLocal
+    from app.seed.categories import seed_categories
+
+    async with engine.begin() as conn:
+        await conn.execute(text("TRUNCATE users CASCADE"))
+    async with SessionLocal() as session:
+        await seed_categories(session)
     yield
     async with engine.begin() as conn:
         await conn.execute(text("TRUNCATE users CASCADE"))

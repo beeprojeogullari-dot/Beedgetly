@@ -3,10 +3,15 @@ import 'package:beedgetly/core/theme/app_colors.dart';
 import 'package:beedgetly/core/utils/money.dart';
 import 'package:beedgetly/features/auth/data/session_controller.dart';
 import 'package:beedgetly/features/auth/presentation/username_field.dart';
+import 'package:beedgetly/features/home/data/daily_series.dart';
 import 'package:beedgetly/features/home/presentation/home_shell.dart';
+import 'package:beedgetly/features/transactions/data/transaction_api.dart';
+import 'package:beedgetly/features/transactions/data/transaction_models.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
   group('themes', () {
@@ -75,6 +80,8 @@ void main() {
       expect(sessionRedirect(SessionStatus.ready, '/login'), '/');
       expect(sessionRedirect(SessionStatus.ready, '/profile-setup'), '/');
       expect(sessionRedirect(SessionStatus.ready, '/profile/edit'), isNull);
+      expect(sessionRedirect(SessionStatus.ready, '/history'), isNull);
+      expect(sessionRedirect(SessionStatus.ready, '/transactions/new'), isNull);
     });
 
     test('unfinished registration goes to username claim', () {
@@ -82,19 +89,73 @@ void main() {
     });
   });
 
+  test('daily series keeps a bucket for every day in the range', () {
+    final start = DateTime(2026, 10, 1);
+    final series = buildDailySeries(
+      [
+        TransactionItem(
+          id: '1',
+          kind: 'expense',
+          amount: Money.fromKurus(150),
+          occurredOn: DateTime(2026, 10, 3),
+          note: null,
+          category: const CategoryItem(
+            id: 'c',
+            kind: 'expense',
+            name: 'Yemek',
+            icon: 'restaurant',
+            colorHex: '#E5645A',
+            isSystem: true,
+          ),
+        ),
+      ],
+      start,
+      DateTime(2026, 10, 7),
+    );
+    expect(series, hasLength(7));
+    expect(series[2].expense.kurus, 150);
+    expect(series[0].income.kurus, 0);
+    expect(series.every((day) => day.day.month == 10), isTrue);
+  });
+
   testWidgets('home shell renders four tabs and the add button', (tester) async {
+    await initializeDateFormatting('tr');
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [transactionApiProvider.overrideWithValue(_EmptyTransactions())],
         child: MaterialApp(
           theme: ThemeData(brightness: Brightness.dark, extensions: const [AppColors.darkGold]),
           home: const HomeShell(),
         ),
       ),
     );
+    await tester.pump();
+    await tester.pump();
     for (final label in ['Raporlar', 'Pazar', 'Profil']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(find.text('Ana Sayfa'), findsNWidgets(2));
     expect(find.byTooltip('İşlem ekle'), findsOneWidget);
   });
+}
+
+class _EmptyTransactions extends TransactionApi {
+  _EmptyTransactions() : super(Dio());
+
+  @override
+  Future<TransactionPage> list({
+    DateTime? from,
+    DateTime? to,
+    String? kind,
+    String? categoryId,
+    int limit = 20,
+    String? cursor,
+  }) async {
+    return TransactionPage(
+      items: const [],
+      nextCursor: null,
+      income: Money.fromKurus(0),
+      expense: Money.fromKurus(0),
+    );
+  }
 }

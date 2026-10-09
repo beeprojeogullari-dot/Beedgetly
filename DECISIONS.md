@@ -18,3 +18,10 @@
 - Firebase, Android ve iOS için birlikte `flutterfire configure` ile yapılandırılıyor; `Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)`. Yapılandırma yapılana kadar yer tutucu `firebase_options.dart` hata fırlatır, uygulama kurulum ekranı gösterir. Android ve iOS paket kimliği: `com.beedgetly.app`.
 - Firebase CLI, Windows tek dosyalık sürümü etkileşimsiz terminalde çalışmadığı için Node.js LTS + `npm install -g firebase-tools` ile kuruldu.
 - 81 il listesi backend (`app/core/cities.py`) ve mobilde (`core/constants/cities.dart`) ayrı tutuluyor; backend doğrulama yapıyor.
+- Bu makinede `crypto-hub-nautilus` zaten `127.0.0.1:8000` dinliyor. Android emülatörünün `10.0.2.2` adresi bu porta düştüğü için Beedgetly API'si geliştirmede **8001** portunda çalışır. Mobil varsayılan adres `http://10.0.2.2:8001/api/v1`.
+- Servis hesabı dosyası yokken kimlik jetonu, proje kimliği `beedgetly` ile Google'ın açık anahtarından doğrulanır. Hesap silme için `backend/firebase-service-account.json` gerekir.
+- Bu makinede PostgreSQL 18 zaten 5432 portunu kullanıyor. Beedgetly geliştirme kümesi taşınabilir PostgreSQL 16: binary `C:\Users\enoyd\dev\pgsql-extract\pgsql`, veri `C:\Users\enoyd\dev\pgdata`, port **5433**, kullanıcı/şifre/veritabanı `beedgetly`. `backend/.env` bu porta bakıyor. Flutter SDK `C:\Users\enoyd\dev\flutter` ve kullanıcı PATH'ine eklendi. Yorumlayıcı Python 3.13 (3.12 kurulu değil); sabitlenen paketler 3.13 ile çalışıyor.
+- Sistem kategorilerinde `user_id` NULL olduğu için benzersizlik iki kısmi unique index ile sağlanıyor (`user_id IS NULL` / `IS NOT NULL`).
+- Özel kategori adı, aynı türdeki sistem kategorisiyle de çakışamaz; listede iki "Yemek" görünmesin.
+- İşlem listesi, sayfadan bağımsız aralık toplamı döner. Sayfalama imleci `(occurred_on, id)` çiftinin azalan sırasıdır.
+- `transactions.fixed_expense_id` ve `period` sütunları Faz 4'te bağlanmak üzere şimdiden eklendi. Kategori silinince işlemler uygulama katmanında "Diğer"e taşınır.

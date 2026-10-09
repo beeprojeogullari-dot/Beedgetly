@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.db import engine
 from app.core.errors import install_error_handlers
-from app.routers import auth, health, me
+from app.routers import auth, categories, health, me, transactions
 
 
 @asynccontextmanager
@@ -31,3 +31,5 @@ install_error_handlers(app)
 app.include_router(health.router)
 app.include_router(auth.router, prefix=settings.api_prefix)
 app.include_router(me.router, prefix=settings.api_prefix)
+app.include_router(categories.router, prefix=settings.api_prefix)
+app.include_router(transactions.router, prefix=settings.api_prefix)

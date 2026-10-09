@@ -1,9 +1,18 @@
-"""Idempotent seed entrypoint. Faz 0: henüz veri yok."""
+"""Idempotent seed entrypoint."""
+
+import asyncio
+
+
+async def _run() -> None:
+    from app.core.db import SessionLocal, engine
+    from app.seed.categories import seed_categories
+
+    try:
+        async with SessionLocal() as session:
+            await seed_categories(session)
+    finally:
+        await engine.dispose()
 
 
 def run() -> None:
-    return None
-
-
-if __name__ == "__main__":
-    run()
+    asyncio.run(_run())

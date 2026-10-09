@@ -4,9 +4,9 @@ Arayüz Türkçe. Para birimi TRY (₺). Varsayılan tema karanlık altın.
 
 ## Gereksinimler
 
-- Python 3.12
-- Flutter stable (bu makinede `D:\dev\flutter`, PATH'e ekli)
-- Docker Desktop + WSL 2 (Postgres 16 için)
+- Python 3.12+ (bu makinede 3.13)
+- Flutter stable (`C:\Users\enoyd\dev\flutter`, kullanıcı PATH'ine eklendi)
+- PostgreSQL 16. Bu makinede 5432 portu kurulu PostgreSQL 18 tarafından kullanıldığı için Beedgetly kümesi **5433** portunda çalışır. Başka bir makinede Docker varsa `docker compose up -d db` yeterlidir (5432).
 - Android SDK (Android Studio → SDK Manager → *Android SDK Command-line Tools* kurulu olmalı, ardından `flutter doctor --android-licenses`)
 - Firebase projesi (e-posta/şifre kimliği)
 
@@ -33,21 +33,28 @@ iOS derlemesi için macOS ve Xcode gerekir; Podfile'da en az `platform :ios, '13
 
 ## Backend
 
+Bu makinede veritabanı, 5432'yi kullanan PostgreSQL 18'in yanında taşınabilir bir PostgreSQL 16 kümesidir. Oturum açtıktan sonra bir kez başlat:
+
 ```powershell
-cd backend
-copy .env.example .env
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-docker compose up -d db
-alembic upgrade head
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+& "C:\Users\enoyd\dev\pgsql-extract\pgsql\bin\pg_ctl.exe" -D "C:\Users\enoyd\dev\pgdata" -l "C:\Users\enoyd\dev\pgdata\server.log" -o "-p 5433" start
 ```
 
-- Sağlık kontrolü: `GET http://127.0.0.1:8000/health`
-- API dokümanı: `http://127.0.0.1:8000/docs`
+`backend/.env` adresi `127.0.0.1:5433` kullanır. Kullanıcı, şifre ve veritabanı adı `beedgetly`.
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+alembic upgrade head
+python -m app.seed
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
+```
+
+Docker kullanan bir makinede `copy .env.example .env` ve `docker compose up -d db` yeterlidir; örnek dosya 5432 portuna bakar.
+
+- Sağlık kontrolü: `GET http://127.0.0.1:8001/health`
+- API dokümanı: `http://127.0.0.1:8001/docs`
 - Seed: `python -m app.seed`
-- Test: `pytest` (Postgres açık olmalı; testler `beedgetly_test` veritabanını kendisi oluşturur ve migration'ları uygular)
+- Test: `pytest` (Postgres açık olmalı; testler `.env` içindeki sunucuda `beedgetly_test` veritabanını oluşturur ve migration'ları uygular)
 
 ## Mobil
 
@@ -59,13 +66,14 @@ flutter test
 flutter run
 ```
 
-API tabanı `API_BASE_URL` ile değiştirilir. Varsayılan `http://10.0.2.2:8000/api/v1` (Android emülatöründen bilgisayardaki backend). Gerçek cihazda bilgisayarın yerel IP'sini ver:
+API tabanı `API_BASE_URL` ile değiştirilir. Varsayılan `http://10.0.2.2:8001/api/v1` (Android emülatöründen bilgisayardaki backend). Bu makinede 8000 başka bir uygulama tarafından kullanıldığı için 8001 seçildi. Gerçek cihazda bilgisayarın yerel IP'sini ver:
 
 ```powershell
-flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8000/api/v1
+flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8001/api/v1
 ```
 
 ## Faz durumu
 
 - **Faz 0 (tamam):** iskelet, Postgres, `/health`, Alembic, Flutter kabuğu, 5 tema token'ı, `go_router`, Dio + token interceptor.
 - **Faz 1 (kod tamam, Firebase dosyaları bekleniyor):** kayıt (kullanıcı adı müsaitlik kontrolü), giriş, şifre sıfırlama, `POST /auth/register`, zorunlu profil tamamlama, router guard'ları, profil düzenleme, iki adımlı hesap silme.
+- **Faz 2 (tamam):** sistem ve özel kategoriler, gelir/gider ekleme-düzenleme-silme, tarih aralıklı geçmiş, ana sayfa özet kartları ve son 7 gün grafiği.

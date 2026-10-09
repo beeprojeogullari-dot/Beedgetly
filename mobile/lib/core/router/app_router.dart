@@ -9,6 +9,9 @@ import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
 import '../../features/onboarding/presentation/profile_setup_screen.dart';
 import '../../features/profile/presentation/profile_edit_screen.dart';
+import '../../features/transactions/data/transaction_models.dart';
+import '../../features/transactions/presentation/history_screen.dart';
+import '../../features/transactions/presentation/transaction_form_screen.dart';
 
 const _authRoutes = {'/login', '/register'};
 
@@ -45,6 +48,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const HomeShell(),
         routes: [
           GoRoute(path: 'profile/edit', builder: (context, state) => const ProfileEditScreen()),
+          GoRoute(path: 'history', builder: (context, state) => const HistoryScreen()),
+          GoRoute(path: 'transactions/new', builder: (context, state) => const TransactionFormScreen()),
+          GoRoute(
+            path: 'transactions/:id',
+            builder: (context, state) {
+              final extra = state.extra;
+              if (extra is! TransactionItem) return const MissingTransactionScreen();
+              return TransactionFormScreen(existing: extra);
+            },
+          ),
         ],
       ),
     ],
