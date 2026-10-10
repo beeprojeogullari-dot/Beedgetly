@@ -6,6 +6,10 @@ import 'package:beedgetly/features/auth/data/session_controller.dart';
 import 'package:beedgetly/features/auth/presentation/username_field.dart';
 import 'package:beedgetly/features/home/data/daily_series.dart';
 import 'package:beedgetly/features/home/presentation/home_shell.dart';
+import 'package:beedgetly/features/market/data/market_api.dart';
+import 'package:beedgetly/features/market/data/market_models.dart';
+import 'package:beedgetly/features/progress/data/progress_api.dart';
+import 'package:beedgetly/features/progress/data/progress_models.dart';
 import 'package:beedgetly/features/reports/presentation/report_charts.dart';
 import 'package:beedgetly/features/reports/data/report_api.dart';
 import 'package:beedgetly/features/reports/data/report_models.dart';
@@ -216,6 +220,9 @@ void main() {
         overrides: [
           transactionApiProvider.overrideWithValue(_EmptyTransactions()),
           reportApiProvider.overrideWithValue(_EmptyReports()),
+          inventoryProvider.overrideWith((ref) async => Inventory.empty),
+          achievementsProvider.overrideWith((ref) async => AchievementList.empty),
+          adviceProvider.overrideWith((ref) async => AdviceList.empty),
         ],
         child: MaterialApp(
           theme: ThemeData(brightness: Brightness.dark, extensions: const [AppColors.darkGold]),

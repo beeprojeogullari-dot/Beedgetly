@@ -123,6 +123,12 @@ class AppTheme {
       ),
       dividerColor: colors.border,
       progressIndicatorTheme: ProgressIndicatorThemeData(color: colors.primary),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: FadeUpwardsPageTransitionsBuilder(),
+        },
+      ),
       extensions: [colors],
     );
   }

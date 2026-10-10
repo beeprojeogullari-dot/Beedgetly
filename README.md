@@ -80,3 +80,19 @@ flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8001/api/v1
 - **Faz 3 (tamam):** `GET /reports/summary`, haftalık/aylık/yıllık gelir-gider çubuğu, kategori halkası, kümülatif net çizgisi, tasarruf oranı.
 - **Faz 4 (tamam):** sabit giderler (bu ay toplamı, gelire oran, gecikti/yaklaşıyor, dönem başına tek ödeme), alışkanlık türleri ve kayıtları, günlük/haftalık/aylık maliyet ve miktar grafikleri.
 - **Faz 5 (tamam):** günlük check-in, 21 günlük seri döngüsü, takvim, coin defteri. Aynı gün ikinci çağrı bakiyeyi değiştirmez.
+- **Faz 6 (tamam):** pazar kataloğu, satın alma, kuşanma, temanin anında uygulanması, profilde çerçeve, avatar, rozet ve seri simgesi.
+- **Faz 7 (tamam):** başarımlar, sırayla açılan milestone'lar, kişisel tavsiye metinleri ve kilitli önizleme.
+- **Faz 8 (tamam):** boş, yüklenme ve hata durumları, kısa sayfa geçişi, ekran okuyucu etiketleri, çalıştırma notları.
+
+## Telefona kurulum (v0.1)
+
+Sürüme hazır paket `dist/Beedgetly-v0.1.apk` dosyasıdır. Sürüm adı `0.1.0`. Paket, derleme anındaki yerel API adresini içerir; telefon ile bilgisayar aynı Wi-Fi ağında olmalıdır. Backend `0.0.0.0:8001` üzerinde açıkken telefonda bilinmeyen kaynaklardan kuruluma izin verip APK'yı açmak yeterlidir.
+
+Yeniden derlemek için:
+
+```powershell
+cd mobile
+flutter build apk --release --dart-define=API_BASE_URL=http://BILGISAYAR_IP:8001/api/v1
+```
+
+Çıktı `mobile/build/app/outputs/flutter-apk/app-release.apk` olur. v0.1 yan yükleme paketi hata ayıklama anahtarıyla imzalıdır; mağaza yayını için ayrı bir imza anahtarı gerekir.

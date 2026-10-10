@@ -37,6 +37,7 @@ mobile/ios/Flutter/Flutter.framework
 mobile/ios/Flutter/Flutter.podspec
 *.jks
 *.keystore
+dist/
 google-services.json
 GoogleService-Info.plist
 backend/firebase-service-account.json

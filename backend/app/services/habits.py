@@ -9,7 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.errors import AppError
+from app.core.time import today_local
 from app.models import User
+from app.services.achievements import grant_pending
 from app.models.finance import HabitLog, HabitType
 from app.models.user import UserProfile
 from app.schemas.habits import (
@@ -202,6 +204,7 @@ async def create_log(db: AsyncSession, user: User, data: HabitLogIn) -> HabitLog
     )
     await _fill(db, user, row, data)
     db.add(row)
+    await grant_pending(db, user, today_local())
     await db.commit()
     return await _owned_log(db, user, row.id)
 

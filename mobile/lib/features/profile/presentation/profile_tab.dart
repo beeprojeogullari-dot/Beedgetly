@@ -6,6 +6,9 @@ import '../../../core/api/api_client.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/auth_scaffold.dart';
+import '../../market/data/market_api.dart';
+import '../../market/data/market_models.dart';
+import '../../market/presentation/market_style.dart';
 import '../../auth/data/session_controller.dart';
 
 class ProfileTab extends ConsumerWidget {
@@ -56,10 +59,9 @@ class ProfileTab extends ConsumerWidget {
           padding: const EdgeInsets.all(24),
           children: [
             Center(
-              child: CircleAvatar(
-                radius: 44,
-                backgroundColor: colors.surfaceAlt,
-                child: Icon(Icons.person, size: 44, color: colors.primary),
+              child: EquippedAvatar(
+                avatarKey: ref.watch(inventoryProvider).asData?.value.avatar?.assetKey,
+                frameKey: ref.watch(inventoryProvider).asData?.value.frame?.assetKey,
               ),
             ),
             const SizedBox(height: 16),
@@ -76,10 +78,26 @@ class ProfileTab extends ConsumerWidget {
               textAlign: TextAlign.center,
               style: text.titleMedium?.copyWith(color: colors.primary),
             ),
+            const SizedBox(height: 12),
+            _Cosmetics(inventory: ref.watch(inventoryProvider).asData?.value),
             const SizedBox(height: 24),
             Card(
               child: Column(
                 children: [
+                  ListTile(
+                    leading: const Icon(Icons.emoji_events_outlined),
+                    title: const Text('Başarımlarım'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/achievements'),
+                  ),
+                  Divider(height: 1, color: colors.border),
+                  ListTile(
+                    leading: const Icon(Icons.inventory_2_outlined),
+                    title: const Text('Envanterim'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/inventory'),
+                  ),
+                  Divider(height: 1, color: colors.border),
                   ListTile(
                     leading: const Icon(Icons.edit_outlined),
                     title: const Text('Bilgilerimi düzenle'),
@@ -106,6 +124,43 @@ class ProfileTab extends ConsumerWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _Cosmetics extends StatelessWidget {
+  const _Cosmetics({required this.inventory});
+
+  final Inventory? inventory;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final streak = inventory?.streakIcon;
+    final badges = inventory?.badges ?? const <MarketItem>[];
+    return Column(
+      children: [
+        if (streak != null)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(marketIcon(streak.assetKey), color: colors.primary, size: 20),
+              const SizedBox(width: 6),
+              Text(streak.name, style: TextStyle(color: colors.textMuted)),
+            ],
+          ),
+        if (badges.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            children: [
+              for (final badge in badges)
+                Icon(marketIcon(badge.assetKey), color: colors.primary, semanticLabel: badge.name),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }

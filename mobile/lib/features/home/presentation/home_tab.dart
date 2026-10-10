@@ -9,10 +9,11 @@ import '../../../core/utils/dates.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_empty.dart';
 import '../../../core/widgets/app_state.dart';
-import '../../../core/widgets/auth_scaffold.dart';
 import '../../transactions/data/category_style.dart';
 import '../../transactions/data/transaction_api.dart';
 import '../../transactions/data/transaction_models.dart';
+import '../../progress/data/progress_api.dart';
+import '../../progress/presentation/advice_screen.dart';
 import '../data/daily_series.dart';
 
 class HomeTab extends ConsumerStatefulWidget {
@@ -84,7 +85,10 @@ class _HomeTabState extends ConsumerState<HomeTab> {
   @override
   Widget build(BuildContext context) {
     ref.listen<int>(txRevisionProvider, (previous, next) {
-      if (previous != null && previous != next) _load();
+      if (previous != null && previous != next) {
+        _load();
+        notifyProgressChanged(ref);
+      }
     });
 
     if (_loading && _monthPage == null) return const AppLoading();
@@ -126,6 +130,8 @@ class _HomeTabState extends ConsumerState<HomeTab> {
           ),
           const SizedBox(height: 8),
           _SummaryCard(income: month.income, expense: month.expense, net: month.net),
+          const SizedBox(height: 16),
+          const AdvicePreview(),
           const SizedBox(height: 16),
           _WeekChart(days: week),
           const SizedBox(height: 16),
@@ -356,7 +362,7 @@ class _Shortcuts extends StatelessWidget {
         _Shortcut(
           icon: Icons.flag_outlined,
           label: "Milestone'lar",
-          onTap: () => showMessage(context, 'Bu bölüm sonraki aşamada geliyor.'),
+          onTap: () => context.push('/milestones'),
         ),
         _Shortcut(
           icon: Icons.bolt_outlined,

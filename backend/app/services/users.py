@@ -6,6 +6,7 @@ from app.core import firebase
 from app.core.errors import AppError
 from app.core.security import FirebaseIdentity
 from app.models import Streak, User, UserProfile
+from app.services.market import grant_starter_items
 from app.schemas.user import ProfileIn
 
 
@@ -29,6 +30,7 @@ async def register(db: AsyncSession, identity: FirebaseIdentity, username: str) 
     try:
         await db.flush()
         db.add(Streak(user_id=user.id, current_streak=0, longest_streak=0, completed_cycles=0))
+        await grant_starter_items(db, user.id)
         await db.commit()
     except IntegrityError:
         await db.rollback()

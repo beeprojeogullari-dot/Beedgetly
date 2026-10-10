@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.errors import AppError
 from app.core.time import today_local
+from app.services.achievements import grant_pending
 from app.models import User
 from app.models.finance import CategoryKind, ExpenseFrequency, FixedExpense, Transaction
 from app.models.user import UserProfile
@@ -198,6 +199,7 @@ async def create_fixed_expense(db: AsyncSession, user: User, data: FixedExpenseI
     row = FixedExpense(user_id=user.id, name=data.name, amount=data.amount, category_id=data.category_id, due_day=data.due_day, frequency=data.frequency)
     await _apply(db, user, row, data)
     db.add(row)
+    await grant_pending(db, user, today_local())
     await db.commit()
     saved = await _owned(db, user, row.id)
     return _item(saved, today_local(), set())

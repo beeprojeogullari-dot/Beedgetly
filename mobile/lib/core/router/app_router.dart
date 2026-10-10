@@ -14,6 +14,9 @@ import '../../features/habits/presentation/habit_log_form_screen.dart';
 import '../../features/habits/presentation/habit_type_form_screen.dart';
 import '../../features/habits/presentation/habits_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
+import '../../features/market/presentation/inventory_screen.dart';
+import '../../features/progress/presentation/advice_screen.dart';
+import '../../features/progress/presentation/progress_screens.dart';
 import '../../features/streak/presentation/coin_ledger_screen.dart';
 import '../../features/streak/presentation/streak_screen.dart';
 import '../../features/onboarding/presentation/profile_setup_screen.dart';
@@ -79,6 +82,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: 'streak', builder: (context, state) => const StreakScreen()),
           GoRoute(path: 'coins', builder: (context, state) => const CoinLedgerScreen()),
+          GoRoute(path: 'inventory', builder: (context, state) => const InventoryScreen()),
+          GoRoute(path: 'milestones', builder: (context, state) => const MilestoneScreen()),
+          GoRoute(path: 'achievements', builder: (context, state) => const AchievementsScreen()),
+          GoRoute(path: 'advice', builder: (context, state) => const AdviceScreen()),
           GoRoute(path: 'habits', builder: (context, state) => const HabitsScreen()),
           GoRoute(path: 'habits/types/new', builder: (context, state) => const HabitTypeFormScreen()),
           GoRoute(path: 'habits/logs/new', builder: (context, state) => const HabitLogFormScreen()),

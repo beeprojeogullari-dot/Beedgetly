@@ -24,7 +24,12 @@ async def apply_delta(
     if delta == 0:
         raise AppError(422, "validation_error", "Coin değişimi sıfır olamaz.")
 
-    user = await db.scalar(select(User).where(User.id == user_id).with_for_update())
+    user = await db.scalar(
+        select(User)
+        .where(User.id == user_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if user is None:
         raise AppError(404, "user_not_registered", "Kullanıcı kaydı bulunamadı.")
 

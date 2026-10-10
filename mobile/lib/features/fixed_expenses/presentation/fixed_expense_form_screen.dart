@@ -9,6 +9,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_empty.dart';
 import '../../../core/widgets/app_state.dart';
 import '../../../core/widgets/auth_scaffold.dart';
+import '../../progress/data/progress_api.dart';
 import '../../transactions/data/category_style.dart';
 import '../../transactions/data/transaction_api.dart';
 import '../../transactions/data/transaction_models.dart';
@@ -99,6 +100,7 @@ class _FixedExpenseFormScreenState extends ConsumerState<FixedExpenseFormScreen>
             isActive: _active,
           );
       if (!mounted) return;
+      if (widget.existing == null) notifyProgressChanged(ref);
       context.pop(true);
     } catch (error) {
       if (!mounted) return;

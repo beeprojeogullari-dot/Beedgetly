@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.models import User
+from app.services.achievements import grant_pending
 from app.models.rewards import CoinLedger, CoinReason, Streak, StreakCheckin
 from app.schemas.streak import CheckInOut, LedgerItem, LedgerPage, StreakCalendar, StreakState
 from app.services.coins import apply_delta
@@ -138,6 +139,7 @@ async def check_in(db: AsyncSession, user: User, today: date) -> CheckInOut:
     streak.completed_cycles = completed
     streak.longest_streak = max(streak.longest_streak, current)
     streak.last_checkin_date = today
+    await grant_pending(db, user, today)
     await db.commit()
     await db.refresh(user)
     await db.refresh(streak)

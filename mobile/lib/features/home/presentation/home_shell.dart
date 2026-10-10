@@ -4,9 +4,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/app_empty.dart';
+import '../../../core/theme/theme_controller.dart';
+import '../../../core/widgets/auth_scaffold.dart';
 import '../../auth/data/session_controller.dart';
+import '../../market/data/market_api.dart';
+import '../../market/presentation/market_tab.dart';
 import '../../profile/presentation/profile_tab.dart';
+import '../../progress/data/progress_api.dart';
+import '../../progress/data/progress_models.dart';
 import '../../reports/presentation/reports_tab.dart';
 import '../../streak/presentation/streak_prompt.dart';
 import 'home_tab.dart';
@@ -20,6 +25,7 @@ class HomeShell extends ConsumerStatefulWidget {
 
 class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
+  Set<String>? _seenAchievements;
 
   static const _titles = ['Ana Sayfa', 'Raporlar', 'Pazar', 'Profil'];
 
@@ -35,6 +41,16 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final session = ref.watch(sessionProvider);
+    ref.listen(inventoryProvider, (_, next) {
+      final code = next.asData?.value.theme?.code;
+      if (code != null) ref.read(appThemeProvider.notifier).setThemeCode(code);
+    });
+    ref.listen(achievementsProvider, (_, next) {
+      final list = next.asData?.value;
+      if (list == null) return;
+      ref.read(sessionProvider).setCoins(list.coins);
+      _celebrate(list);
+    });
     return Scaffold(
       appBar: AppBar(
         title: Text(_titles[_index]),
@@ -57,7 +73,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         children: [
           const HomeTab(),
           ReportsTab(active: _index == 1),
-          const AppEmpty(icon: Icons.storefront_outlined, message: 'Pazar yakında açılıyor.'),
+          MarketTab(active: _index == 2),
           const ProfileTab(),
         ],
       ),
@@ -101,6 +117,25 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ),
       backgroundColor: colors.background,
     );
+  }
+
+  void _celebrate(AchievementList list) {
+    final unlocked = {for (final item in list.items) if (item.unlocked) item.id};
+    final seen = _seenAchievements;
+    _seenAchievements = unlocked;
+    if (seen == null) return;
+    final fresh = [
+      for (final item in list.items)
+        if (item.unlocked && !seen.contains(item.id)) item,
+    ];
+    if (fresh.isEmpty) return;
+    if (fresh.length == 1) {
+      final item = fresh.first;
+      showMessage(context, 'Başarım: ${item.name}. +${item.rewardCoins} coin');
+      return;
+    }
+    final coins = fresh.fold<int>(0, (sum, item) => sum + item.rewardCoins);
+    showMessage(context, 'Başarım: ${fresh.map((item) => item.name).join(', ')}. +$coins coin');
   }
 }
 

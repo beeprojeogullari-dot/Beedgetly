@@ -6,6 +6,7 @@ import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/auth_scaffold.dart';
 import '../../auth/data/session_controller.dart';
+import '../../progress/data/progress_api.dart';
 import '../data/streak_api.dart';
 
 final _celebratedDays = <String>{};
@@ -16,6 +17,7 @@ Future<void> recordDailyCheckIn(BuildContext context, WidgetRef ref) async {
   try {
     final result = await ref.read(streakApiProvider).checkIn();
     ref.read(sessionProvider).setCoins(result.coins);
+    notifyProgressChanged(ref);
     if (!context.mounted || result.awarded <= 0) return;
     final day = result.lastCheckinDate;
     final key = day == null ? '' : '${day.year}-${day.month}-${day.day}';

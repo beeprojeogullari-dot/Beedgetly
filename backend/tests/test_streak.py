@@ -93,7 +93,7 @@ async def test_day_21_then_next_day_starts_a_new_cycle() -> None:
         assert state.current_streak == 21
         assert state.completed_cycles == 0
         assert state.bonus == 50
-        assert state.coins == 21 * 5 + 10 + 20 + 50
+        assert state.coins == 21 * 5 + 10 + 20 + 50 + 20 + 40
 
         nxt = await check_in(db, loaded, start + timedelta(days=21))
         assert nxt.current_streak == 1

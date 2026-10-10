@@ -9,6 +9,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/app_state.dart';
 import '../../auth/data/session_controller.dart';
+import '../../market/data/market_api.dart';
+import '../../market/presentation/market_style.dart';
 import '../data/streak_api.dart';
 import '../data/streak_models.dart';
 
@@ -22,6 +24,7 @@ class StreakScreen extends ConsumerStatefulWidget {
 class _StreakScreenState extends ConsumerState<StreakScreen> {
   StreakSnapshot? _streak;
   Set<DateTime> _days = {};
+  String _iconKey = 'streak_flame';
   DateTime _focused = dateOnly(DateTime.now());
   bool _loading = true;
   String? _error;
@@ -41,11 +44,16 @@ class _StreakScreenState extends ConsumerState<StreakScreen> {
       final api = ref.read(streakApiProvider);
       final streak = await api.checkIn();
       final days = await api.calendar(_monthKey(_focused));
+      var iconKey = _iconKey;
+      try {
+        iconKey = (await ref.read(marketApiProvider).inventory()).streakIcon?.assetKey ?? iconKey;
+      } catch (_) {}
       if (!mounted) return;
       ref.read(sessionProvider).setCoins(streak.coins);
       setState(() {
         _streak = streak;
         _days = days.map(dateOnly).toSet();
+        _iconKey = iconKey;
         _loading = false;
       });
     } catch (error) {
@@ -99,7 +107,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     children: [
-                      _Hero(streak: _streak!),
+                      _Hero(streak: _streak!, assetKey: _iconKey),
                       const SizedBox(height: 16),
                       _Cycle(streak: _streak!),
                       const SizedBox(height: 8),
@@ -178,7 +186,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen> {
           border: isToday && !checked ? Border.all(color: colors.primary, width: 1.5) : null,
         ),
         child: checked
-            ? Icon(Icons.local_fire_department, size: 18, color: fg)
+            ? Icon(marketIcon(_iconKey, stage: 2), size: 18, color: fg)
             : Text('${day.day}', style: TextStyle(color: fg, fontWeight: isToday ? FontWeight.w700 : FontWeight.w500)),
       ),
     );
@@ -186,9 +194,10 @@ class _StreakScreenState extends ConsumerState<StreakScreen> {
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.streak});
+  const _Hero({required this.streak, required this.assetKey});
 
   final StreakSnapshot streak;
+  final String assetKey;
 
   @override
   Widget build(BuildContext context) {
@@ -211,7 +220,7 @@ class _Hero extends StatelessWidget {
           duration: const Duration(milliseconds: 400),
           curve: Curves.easeOutCubic,
           child: Icon(
-            streak.stage == 0 ? Icons.local_fire_department_outlined : Icons.local_fire_department,
+            marketIcon(assetKey, stage: streak.stage),
             size: size,
             color: color,
           ),

@@ -7,7 +7,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.db import engine
 from app.core.errors import install_error_handlers
-from app.routers import auth, categories, coins, fixed_expenses, habits, health, me, reports, streak, transactions
+from app.routers import (
+    auth,
+    categories,
+    coins,
+    fixed_expenses,
+    habits,
+    health,
+    market,
+    me,
+    progress,
+    reports,
+    streak,
+    transactions,
+)
 
 
 @asynccontextmanager
@@ -38,3 +51,5 @@ app.include_router(fixed_expenses.router, prefix=settings.api_prefix)
 app.include_router(habits.router, prefix=settings.api_prefix)
 app.include_router(streak.router, prefix=settings.api_prefix)
 app.include_router(coins.router, prefix=settings.api_prefix)
+app.include_router(market.router, prefix=settings.api_prefix)
+app.include_router(progress.router, prefix=settings.api_prefix)

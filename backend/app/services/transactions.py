@@ -8,8 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.errors import AppError
+from app.core.time import today_local
 from app.models import User
 from app.models.finance import CategoryKind, Transaction
+from app.services.achievements import grant_pending
 from app.schemas.finance import TransactionIn, TransactionPage, TransactionTotals
 from app.services.categories import visible_category
 
@@ -124,6 +126,7 @@ async def create_transaction(db: AsyncSession, user: User, data: TransactionIn) 
     tx = Transaction(user_id=user.id, kind=data.kind, category_id=data.category_id, amount=data.amount, occurred_on=data.occurred_on)
     await _apply(db, user, tx, data)
     db.add(tx)
+    await grant_pending(db, user, today_local())
     await db.commit()
     return await _load(db, user, tx.id)
 

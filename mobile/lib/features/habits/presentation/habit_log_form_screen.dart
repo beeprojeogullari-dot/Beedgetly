@@ -10,6 +10,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_empty.dart';
 import '../../../core/widgets/app_state.dart';
 import '../../../core/widgets/auth_scaffold.dart';
+import '../../progress/data/progress_api.dart';
 import '../../transactions/data/category_style.dart';
 import '../data/habit_api.dart';
 import '../data/habit_models.dart';
@@ -120,6 +121,7 @@ class _HabitLogFormScreenState extends ConsumerState<HabitLogFormScreen> {
             unitCost: unitCost,
           );
       if (!mounted) return;
+      if (widget.existing == null) notifyProgressChanged(ref);
       context.pop(true);
     } catch (error) {
       if (!mounted) return;
