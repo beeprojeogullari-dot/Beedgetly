@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../core/widgets/auth_scaffold.dart';
+import '../../../core/widgets/coin_amount.dart';
+import '../../../core/widgets/depth_button.dart';
 import '../../auth/data/session_controller.dart';
 import '../../market/data/market_api.dart';
 import '../../market/presentation/market_tab.dart';
@@ -60,9 +61,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             builder: (context, _) => TextButton(
               style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
               onPressed: session.me == null ? null : () => context.push('/coins'),
-              child: Text(
-                '${session.me?.coins ?? 0} ${AppStrings.currencyName}',
-                style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
+              child: CoinAmount(
+                session.me?.coins ?? 0,
+                iconSize: 33,
+                style: TextStyle(color: colors.primary, fontWeight: FontWeight.w700),
               ),
             ),
           ),
@@ -78,17 +80,20 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         ],
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'İşlem ekle',
-        elevation: 6,
-        onPressed: () => context.push('/transactions/new'),
-        child: const Icon(Icons.add, size: 30),
+      floatingActionButton: Tooltip(
+        message: 'İşlem ekle',
+        child: DepthButton(
+          icon: Icons.add,
+          circular: true,
+          semanticLabel: 'İşlem ekle',
+          onPressed: () => context.push('/transactions/new'),
+        ),
       ),
       bottomNavigationBar: BottomAppBar(
         shape: const CircularNotchedRectangle(),
         notchMargin: 8,
         padding: EdgeInsets.zero,
-        height: 72,
+        height: 84,
         child: Row(
           children: [
             for (final (i, icon) in const [
@@ -154,22 +159,15 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final color = selected ? colors.primary : colors.textMuted;
     return Expanded(
-      child: Semantics(
-        selected: selected,
-        button: true,
-        label: label,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: color),
-              const SizedBox(height: 4),
-              Text(label, style: TextStyle(color: color, fontSize: 12)),
-            ],
+      child: Center(
+        child: Tooltip(
+          message: label,
+          child: DepthButton(
+            icon: icon,
+            selected: selected,
+            semanticLabel: label,
+            onPressed: onTap,
           ),
         ),
       ),

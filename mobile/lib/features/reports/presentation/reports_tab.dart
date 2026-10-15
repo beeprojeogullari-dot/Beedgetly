@@ -5,6 +5,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/app_state.dart';
+import '../../../core/widgets/card_heading.dart';
 import '../../transactions/data/transaction_api.dart';
 import '../data/report_api.dart';
 import '../data/report_models.dart';
@@ -308,9 +309,11 @@ class _TotalsCard extends StatelessWidget {
             : colors.expense;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
         child: Column(
           children: [
+            const CardHeading(icon: Icons.account_balance_wallet_outlined, title: 'Dönem özeti'),
+            const SizedBox(height: 18),
             Row(
               children: [
                 _Stat(label: 'Gelir', value: summary.income.format(), tone: colors.income),
@@ -346,13 +349,13 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(color: context.colors.textMuted, fontSize: 13)),
-          const SizedBox(height: 6),
+          Text(label, style: TextStyle(color: context.colors.textMuted, fontSize: 12)),
+          const SizedBox(height: 4),
           Text(
             value,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(color: tone),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(color: tone, fontWeight: FontWeight.w700),
           ),
         ],
       ),

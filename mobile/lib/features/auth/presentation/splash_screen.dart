@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/session_controller.dart';
 
@@ -11,8 +10,6 @@ class SplashScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
-    final colors = context.colors;
-    final text = Theme.of(context).textTheme;
 
     return ListenableBuilder(
       listenable: session,
@@ -42,14 +39,6 @@ class SplashScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      AppStrings.appName,
-                      style: text.displaySmall?.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
                     body,
                   ],
                 ),

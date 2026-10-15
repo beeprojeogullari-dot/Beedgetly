@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/app_state.dart';
 import '../../../core/widgets/auth_scaffold.dart';
 import '../data/firebase_errors.dart';
+import '../data/remembered_email.dart';
 import '../data/session_controller.dart';
 import 'password_field.dart';
 
@@ -19,6 +21,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _loading = false;
+  bool _ready = false;
+  bool _askEmail = true;
+  int _wrongAttempts = 0;
+  String? _savedEmail;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_loadRemembered);
+  }
+
+  Future<void> _loadRemembered() async {
+    final saved = await RememberedEmail.read();
+    if (!mounted) return;
+    setState(() {
+      _savedEmail = saved;
+      _askEmail = saved == null;
+      if (saved != null) _email.text = saved;
+      _ready = true;
+    });
+  }
 
   @override
   void dispose() {
@@ -29,11 +52,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    final email = (_askEmail ? _email.text : _savedEmail ?? '').trim();
     setState(() => _loading = true);
     try {
-      await ref.read(sessionProvider).signIn(_email.text, _password.text);
+      await ref.read(sessionProvider).signIn(email, _password.text);
     } catch (e) {
-      if (mounted) showMessage(context, firebaseErrorMessage(e));
+      if (!mounted) return;
+      if (isCredentialMismatch(e)) {
+        final next = _wrongAttempts + 1;
+        setState(() {
+          _wrongAttempts = next;
+          if (next >= 2) _askEmail = true;
+        });
+        showMessage(
+          context,
+          next >= 2
+              ? 'Şifre iki kez tutmadı. Devam etmek için e-postanı da gir.'
+              : firebaseErrorMessage(e),
+        );
+      } else {
+        showMessage(context, firebaseErrorMessage(e));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -58,26 +97,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
+      showLogo: true,
       title: 'Giriş yap',
-      subtitle: 'Bütçeni takip etmeye kaldığın yerden devam et.',
-      child: Form(
+      subtitle: _askEmail
+          ? 'Bütçeni takip etmeye kaldığın yerden devam et.'
+          : 'Bu cihazdaki hesabın için şifreni gir.',
+      child: !_ready
+          ? const AppLoading()
+          : Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              autocorrect: false,
-              textInputAction: TextInputAction.next,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              validator: validateEmail,
-              decoration: const InputDecoration(
-                labelText: 'E-posta',
-                prefixIcon: Icon(Icons.mail_outline),
+            if (_askEmail) ...[
+              TextFormField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
+                textInputAction: TextInputAction.next,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                validator: validateEmail,
+                decoration: const InputDecoration(
+                  labelText: 'E-posta',
+                  prefixIcon: Icon(Icons.mail_outline),
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
+            ],
             PasswordField(
               controller: _password,
               textInputAction: TextInputAction.done,

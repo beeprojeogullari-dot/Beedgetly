@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/widgets/card_heading.dart';
 import '../data/report_models.dart';
 
 const _chartDuration = Duration(milliseconds: 400);
@@ -23,8 +24,8 @@ class ChartCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
+            CardHeading(icon: Icons.pie_chart_outline, title: title),
+            const SizedBox(height: 16),
             child,
           ],
         ),

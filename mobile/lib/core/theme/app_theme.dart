@@ -14,7 +14,7 @@ class AppTheme {
       scaffoldBackgroundColor: colors.background,
     );
 
-    final body = GoogleFonts.interTextTheme(base.textTheme);
+    final body = GoogleFonts.sourceSerif4TextTheme(base.textTheme);
     TextStyle? serif(TextStyle? style) => GoogleFonts.playfairDisplay(textStyle: style);
     final textTheme = body
         .copyWith(
@@ -50,10 +50,7 @@ class AppTheme {
         color: colors.surface,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radius),
-          side: BorderSide(color: colors.border),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: colors.background,

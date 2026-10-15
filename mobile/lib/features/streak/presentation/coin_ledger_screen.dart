@@ -7,6 +7,7 @@ import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_empty.dart';
 import '../../../core/widgets/app_state.dart';
+import '../../../core/widgets/coin_amount.dart';
 import '../data/streak_api.dart';
 import '../data/streak_models.dart';
 
@@ -99,7 +100,6 @@ class _CoinLedgerScreenState extends ConsumerState<CoinLedgerScreen> {
                             }
                             final item = _items[index];
                             final positive = item.delta > 0;
-                            final amount = '${positive ? '+' : ''}${item.delta}';
                             return Card(
                               child: ListTile(
                                 title: Text(ledgerReasonLabel(item.reason)),
@@ -108,14 +108,20 @@ class _CoinLedgerScreenState extends ConsumerState<CoinLedgerScreen> {
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
-                                    Text(
-                                      amount,
+                                    CoinAmount(
+                                      item.delta,
+                                      signed: true,
+                                      iconSize: 20,
                                       style: TextStyle(
                                         color: positive ? colors.income : colors.expense,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    Text('Bakiye ${item.balanceAfter}', style: TextStyle(color: colors.textMuted, fontSize: 12)),
+                                    CoinAmount(
+                                      item.balanceAfter,
+                                      iconSize: 18,
+                                      style: TextStyle(color: colors.textMuted, fontSize: 12),
+                                    ),
                                   ],
                                 ),
                               ),

@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_client.dart';
-import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/auth_scaffold.dart';
+import '../../../core/widgets/coin_amount.dart';
 import '../../market/data/market_api.dart';
 import '../../market/data/market_models.dart';
 import '../../market/presentation/market_style.dart';
@@ -73,10 +73,12 @@ class ProfileTab extends ConsumerWidget {
               style: text.bodyMedium?.copyWith(color: colors.textMuted),
             ),
             const SizedBox(height: 8),
-            Text(
-              '${me.coins} ${AppStrings.currencyName}',
-              textAlign: TextAlign.center,
-              style: text.titleMedium?.copyWith(color: colors.primary),
+            Center(
+              child: CoinAmount(
+                me.coins,
+                iconSize: 35,
+                style: text.titleMedium?.copyWith(color: colors.primary, fontWeight: FontWeight.w700),
+              ),
             ),
             const SizedBox(height: 12),
             _Cosmetics(inventory: ref.watch(inventoryProvider).asData?.value),

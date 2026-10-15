@@ -9,6 +9,8 @@ import '../../../core/utils/dates.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_empty.dart';
 import '../../../core/widgets/app_state.dart';
+import '../../../core/widgets/card_heading.dart';
+import '../../../core/widgets/depth_button.dart';
 import '../../transactions/data/category_style.dart';
 import '../../transactions/data/transaction_api.dart';
 import '../../transactions/data/transaction_models.dart';
@@ -105,7 +107,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 128),
         children: [
           Row(
             children: [
@@ -129,7 +131,12 @@ class _HomeTabState extends ConsumerState<HomeTab> {
             ],
           ),
           const SizedBox(height: 8),
-          _SummaryCard(income: month.income, expense: month.expense, net: month.net),
+          _SummaryCard(
+            monthLabel: formatMonthTr(_month),
+            income: month.income,
+            expense: month.expense,
+            net: month.net,
+          ),
           const SizedBox(height: 16),
           const AdvicePreview(),
           const SizedBox(height: 16),
@@ -163,26 +170,57 @@ class _HomeTabState extends ConsumerState<HomeTab> {
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.income, required this.expense, required this.net});
+  const _SummaryCard({
+    required this.monthLabel,
+    required this.income,
+    required this.expense,
+    required this.net,
+  });
 
+  final String monthLabel;
   final Money income;
   final Money expense;
   final Money net;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Amount(label: 'Gelir', value: income, tone: context.colors.income),
-            _Amount(label: 'Gider', value: expense, tone: context.colors.expense),
-            _Amount(label: 'Net', value: net, tone: net.kurus >= 0 ? context.colors.income : context.colors.expense),
+            CardHeading(icon: Icons.bar_chart_rounded, title: 'Aylık özet', subtitle: monthLabel),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                _Amount(label: 'Gelir', value: income, tone: colors.income),
+                _StatDivider(color: colors.surfaceAlt),
+                _Amount(label: 'Gider', value: expense, tone: colors.expense),
+                _StatDivider(color: colors.surfaceAlt),
+                _Amount(
+                  label: 'Net',
+                  value: net,
+                  tone: net.kurus >= 0 ? colors.income : colors.expense,
+                ),
+              ],
+            ),
           ],
         ),
       ),
     );
+  }
+}
+
+class _StatDivider extends StatelessWidget {
+  const _StatDivider({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(width: 1, height: 36, margin: const EdgeInsets.symmetric(horizontal: 10), color: color);
   }
 }
 
@@ -197,13 +235,13 @@ class _Amount extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(color: context.colors.textMuted, fontSize: 13)),
-          const SizedBox(height: 6),
+          Text(label, style: TextStyle(color: context.colors.textMuted, fontSize: 12)),
+          const SizedBox(height: 4),
           Text(
             value.format(),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(color: tone),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(color: tone, fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -233,8 +271,8 @@ class _WeekChart extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Son 7 gün', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
+            const CardHeading(icon: Icons.stacked_line_chart, title: 'Son 7 gün', subtitle: 'Gelir ve gider'),
+            const SizedBox(height: 16),
             if (!hasData)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 28),
@@ -336,69 +374,43 @@ class _Shortcuts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      childAspectRatio: 2.6,
+    return Column(
       children: [
-        _Shortcut(
+        DepthButton(
           icon: Icons.history,
           label: 'Geçmiş',
-          onTap: () => context.push('/history'),
+          expand: true,
+          onPressed: () => context.push('/history'),
         ),
-        _Shortcut(
+        const SizedBox(height: 10),
+        DepthButton(
           icon: Icons.event_repeat_outlined,
           label: 'Sabit Giderler',
-          onTap: () => context.push('/fixed-expenses'),
+          expand: true,
+          onPressed: () => context.push('/fixed-expenses'),
         ),
-        _Shortcut(
+        const SizedBox(height: 10),
+        DepthButton(
           icon: Icons.local_fire_department_outlined,
           label: 'Alışkanlıklar',
-          onTap: () => context.push('/habits'),
+          expand: true,
+          onPressed: () => context.push('/habits'),
         ),
-        _Shortcut(
+        const SizedBox(height: 10),
+        DepthButton(
           icon: Icons.flag_outlined,
           label: "Milestone'lar",
-          onTap: () => context.push('/milestones'),
+          expand: true,
+          onPressed: () => context.push('/milestones'),
         ),
-        _Shortcut(
+        const SizedBox(height: 10),
+        DepthButton(
           icon: Icons.bolt_outlined,
           label: 'Streak',
-          onTap: () => context.push('/streak'),
+          expand: true,
+          onPressed: () => context.push('/streak'),
         ),
       ],
-    );
-  }
-}
-
-class _Shortcut extends StatelessWidget {
-  const _Shortcut({required this.icon, required this.label, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Card(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              Icon(icon, color: colors.primary),
-              const SizedBox(width: 10),
-              Flexible(child: Text(label, style: Theme.of(context).textTheme.titleSmall)),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

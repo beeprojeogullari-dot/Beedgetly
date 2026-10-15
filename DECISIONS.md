@@ -25,6 +25,8 @@
 - Özel kategori adı, aynı türdeki sistem kategorisiyle de çakışamaz; listede iki "Yemek" görünmesin.
 - İşlem listesi, sayfadan bağımsız aralık toplamı döner. Sayfalama imleci `(occurred_on, id)` çiftinin azalan sırasıdır.
 - `transactions.fixed_expense_id` ve `period` sütunları Faz 4'te bağlanmak üzere şimdiden eklendi. Kategori silinince işlemler uygulama katmanında "Diğer"e taşınır.
+- Varsayılan temanın ana rengi `#FFC513`, dış hat ve düğme yazısı `#191919`, parlama ve gövde yazısı `#FFFFFF`. Zemin de `#191919`; kartlar bir ton açık. Gelir ve gider renkleri duruyor.
+- Başlıklar Playfair Display, gövde metinleri Source Serif 4. Bu cihazdaki son başarılı girişin e-postası saklanır; sonraki girişte yalnızca şifre sorulur. Şifre iki kez tutmazsa e-posta alanı yeniden açılır. Şifre Firebase'de kalır.
 - Rapor haftası Pazartesi başlar. Aylık seri takvim günü, yıllık seri 12 aydır. Tasarruf oranı `(gelir − gider) / gelir`; gelir 0 ise `null`. Varsayılan dönem içinde bulunulan aydır. Sonraki ok, bugünü içeren dönemin ötesine geçmez.
 - Sabit gider "bu ay toplam"ı, bu ay vadesi gelen aktif kalemlerin planlanan tutarıdır; yapılan ödemelerin toplamı değildir. Gelir oranı profildeki aylık net gelire bakar. Yıllık kalem yalnızca `due_month` içinde ödenir. 31. gün, o ay yoksa ayın son gününe kayar. Erken ödemenin işlem tarihi bugündür. Kalem silinince gider kaydı kalır, bağlantı boşalır. Kategori silinince sabit giderler de "Diğer"e taşınır.
 - Alışkanlık özeti `day` ve `week` seçilen ayı, `month` seçilen yılı kapsar. Haftalar ayın içine kırpılır. Gün/hafta kartlarında yıllıklaştırma toplam × 12, yıl görünümünde yıl toplamıdır. Alışkanlık kayıtları işlem değildir. Tür güncelleme ve silme spec dışında bırakıldı. Varsayılan birim fiyatlar tohum sabitleridir.

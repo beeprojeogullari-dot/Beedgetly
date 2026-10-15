@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import 'remembered_email.dart';
 import '../../profile/data/account_api.dart';
 import '../../profile/data/profile_models.dart';
 
@@ -64,6 +65,8 @@ class SessionController extends ChangeNotifier {
     if (_status != SessionStatus.ready && _status != SessionStatus.needsProfile) {
       _set(SessionStatus.loading);
     }
+    final address = _firebase.currentUser?.email;
+    if (address != null && address.isNotEmpty) await RememberedEmail.save(address);
     try {
       _applyMe(await _api.me());
     } on ApiException catch (e) {
@@ -80,7 +83,9 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> signIn(String email, String password) async {
-    await _firebase.signInWithEmailAndPassword(email: email.trim(), password: password);
+    final address = email.trim();
+    await _firebase.signInWithEmailAndPassword(email: address, password: password);
+    await RememberedEmail.save(address);
   }
 
   /// Creates the Firebase account and the backend record. If the backend step fails,
@@ -98,6 +103,7 @@ class SessionController extends ChangeNotifier {
       );
       try {
         _applyMe(await _api.register(username));
+        await RememberedEmail.save(email);
       } catch (_) {
         await cred.user?.delete();
         await _firebase.signOut();

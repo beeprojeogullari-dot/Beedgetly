@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
+import 'app_logo.dart';
+import 'depth_button.dart';
 
 class AuthScaffold extends StatelessWidget {
-  const AuthScaffold({super.key, required this.title, required this.child, this.subtitle});
+  const AuthScaffold({
+    super.key,
+    required this.title,
+    required this.child,
+    this.subtitle,
+    this.showLogo = false,
+  });
 
   final String title;
   final String? subtitle;
   final Widget child;
+  final bool showLogo;
 
   @override
   Widget build(BuildContext context) {
@@ -24,15 +32,10 @@ class AuthScaffold extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    AppStrings.appName,
-                    textAlign: TextAlign.center,
-                    style: text.headlineLarge?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
+                  if (showLogo) ...[
+                    const AppLogo(),
+                    const SizedBox(height: 24),
+                  ],
                   Text(title, style: text.headlineSmall),
                   if (subtitle != null) ...[
                     const SizedBox(height: 8),
@@ -59,14 +62,11 @@ class LoadingButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton(
+    return DepthButton(
+      label: label,
+      expand: true,
+      loading: loading,
       onPressed: loading ? null : onPressed,
-      child: loading
-          ? SizedBox.square(
-              dimension: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.5, color: context.colors.onPrimary),
-            )
-          : Text(label),
     );
   }
 }

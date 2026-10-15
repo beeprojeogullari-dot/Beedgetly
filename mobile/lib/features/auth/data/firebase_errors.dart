@@ -1,5 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+bool isCredentialMismatch(Object error) {
+  if (error is! FirebaseAuthException) return false;
+  return error.code == 'wrong-password' ||
+      error.code == 'invalid-credential' ||
+      error.code == 'user-not-found';
+}
+
 String firebaseErrorMessage(Object error) {
   if (error is! FirebaseAuthException) {
     return 'Beklenmeyen bir hata oluştu. Lütfen tekrar dene.';

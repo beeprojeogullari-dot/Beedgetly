@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_state.dart';
+import '../../../core/widgets/card_heading.dart';
 import '../data/progress_api.dart';
 import '../data/progress_models.dart';
 
@@ -75,8 +76,8 @@ class AdvicePreview extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Günün tavsiyesi', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 8),
+                const CardHeading(icon: Icons.lightbulb_outline, title: 'Günün tavsiyesi'),
+                const SizedBox(height: 14),
                 Text(open.title, style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 Text(open.body),

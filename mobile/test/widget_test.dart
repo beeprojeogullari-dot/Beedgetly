@@ -233,12 +233,12 @@ void main() {
     await tester.pump();
     await tester.pump();
     for (final label in ['Raporlar', 'Pazar', 'Profil']) {
-      expect(find.text(label), findsOneWidget);
+      expect(find.byTooltip(label), findsOneWidget);
     }
-    expect(find.text('Ana Sayfa'), findsNWidgets(2));
+    expect(find.byTooltip('Ana Sayfa'), findsOneWidget);
     expect(find.byTooltip('İşlem ekle'), findsOneWidget);
 
-    await tester.tap(find.text('Raporlar'));
+    await tester.tap(find.byTooltip('Raporlar'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Haftalık'), findsOneWidget);

@@ -8,6 +8,8 @@ import '../../../core/theme/theme_controller.dart';
 import '../../../core/widgets/app_empty.dart';
 import '../../../core/widgets/app_state.dart';
 import '../../../core/widgets/auth_scaffold.dart';
+import '../../../core/widgets/coin_amount.dart';
+import '../../../core/widgets/depth_button.dart';
 import '../../auth/data/session_controller.dart';
 import '../../progress/data/progress_api.dart';
 import '../data/market_api.dart';
@@ -147,20 +149,17 @@ class _MarketTabState extends ConsumerState<MarketTab> {
     final colors = context.colors;
     return Column(
       children: [
-        SizedBox(
-          height: 48,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final (value, label) in _kinds)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(label),
-                    selected: _kind == value,
-                    onSelected: (_) => _selectKind(value),
-                  ),
+                DepthButton(
+                  label: label,
+                  selected: _kind == value,
+                  onPressed: () => _selectKind(value),
                 ),
             ],
           ),
@@ -182,7 +181,7 @@ class _MarketTabState extends ConsumerState<MarketTab> {
                             )
                           : ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 128),
                         itemCount: _items.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 12),
                         itemBuilder: (context, index) => _Card(
@@ -214,7 +213,6 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = AppStrings.currencyName;
     final label = !item.owned
         ? 'Satın al'
         : item.equipped
@@ -224,32 +222,39 @@ class _Card extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Preview(item: item),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(item.name, style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.price == 0 ? 'Ücretsiz' : '${item.price} $name',
-                    style: TextStyle(color: colors.primary),
+            Row(
+              children: [
+                _Preview(item: item),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.name, style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      item.price == 0
+                          ? Text('Ücretsiz', style: TextStyle(color: colors.primary))
+                          : CoinAmount(
+                              item.price,
+                              style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
+                            ),
+                      if (item.type == 'streak_icon')
+                        Text('3 aşama', style: TextStyle(color: colors.textMuted, fontSize: 12)),
+                    ],
                   ),
-                  if (item.type == 'streak_icon')
-                    Text('3 aşama', style: TextStyle(color: colors.textMuted, fontSize: 12)),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            item.owned && item.type != 'badge' && item.equipped
-                ? Text(label, style: TextStyle(color: colors.textMuted))
-                : FilledButton(
-                    onPressed: enabled ? (item.owned ? onEquip : onBuy) : null,
-                    child: Text(label),
-                  ),
+            const SizedBox(height: 12),
+            DepthButton(
+              label: label,
+              expand: true,
+              selected: enabled,
+              onPressed: enabled ? (item.owned ? onEquip : onBuy) : null,
+            ),
           ],
         ),
       ),
