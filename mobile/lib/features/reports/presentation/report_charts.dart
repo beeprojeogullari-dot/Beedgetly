@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/card_heading.dart';
+import '../../../core/widgets/glow_card.dart';
 import '../data/report_models.dart';
 
 const _chartDuration = Duration(milliseconds: 400);
@@ -18,17 +19,15 @@ class ChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CardHeading(icon: Icons.pie_chart_outline, title: title),
-            const SizedBox(height: 16),
-            child,
-          ],
-        ),
+    return GlowCard(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CardHeading(icon: Icons.pie_chart_outline, title: title),
+          const SizedBox(height: 16),
+          child,
+        ],
       ),
     );
   }
@@ -54,17 +53,118 @@ class ChartEmpty extends StatelessWidget {
   }
 }
 
-class IncomeExpenseChart extends StatelessWidget {
+class IncomeExpenseChart extends StatefulWidget {
   const IncomeExpenseChart({super.key, required this.series});
+
+  final List<ReportBucket> series;
+
+  @override
+  State<IncomeExpenseChart> createState() => _IncomeExpenseChartState();
+}
+
+class _IncomeExpenseChartState extends State<IncomeExpenseChart> {
+  var _bars = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final series = widget.series;
+    final hasData = series.any((bucket) => bucket.income.kurus > 0 || bucket.expense.kurus > 0);
+    if (!hasData) return const ChartEmpty(message: 'Bu dönemde işlem yok.');
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _StyleChoice(
+                icon: Icons.bar_chart_rounded,
+                label: 'Çubuk',
+                selected: _bars,
+                onTap: () => setState(() => _bars = true),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _StyleChoice(
+                icon: Icons.show_chart_rounded,
+                label: 'Çizgi',
+                selected: !_bars,
+                onTap: () => setState(() => _bars = false),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (_bars) _Bars(series: series) else _RunningLine(series: series),
+        const SizedBox(height: 8),
+        if (_bars)
+          Row(
+            children: [
+              ChartLegend(color: colors.income, label: 'Gelir'),
+              const SizedBox(width: 16),
+              ChartLegend(color: colors.expense, label: 'Gider'),
+            ],
+          )
+        else
+          ChartLegend(color: colors.primary, label: 'Net bakiye'),
+      ],
+    );
+  }
+}
+
+class _StyleChoice extends StatelessWidget {
+  const _StyleChoice({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final foreground = selected ? colors.onPrimary : colors.textPrimary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: selected ? colors.primary : colors.surfaceAlt,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 18, color: foreground),
+                const SizedBox(width: 6),
+                Text(label, style: TextStyle(color: foreground, fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Bars extends StatelessWidget {
+  const _Bars({required this.series});
 
   final List<ReportBucket> series;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final hasData = series.any((bucket) => bucket.income.kurus > 0 || bucket.expense.kurus > 0);
-    if (!hasData) return const ChartEmpty(message: 'Bu dönemde işlem yok.');
-
     var maxKurus = 0;
     for (final bucket in series) {
       if (bucket.income.kurus > maxKurus) maxKurus = bucket.income.kurus;
@@ -73,11 +173,9 @@ class IncomeExpenseChart extends StatelessWidget {
     final crowded = series.length > 16;
     final rodWidth = crowded ? 3.0 : 7.0;
 
-    return Column(
-      children: [
-        SizedBox(
-          height: 180,
-          child: BarChart(
+    return SizedBox(
+      height: 180,
+      child: BarChart(
             BarChartData(
               maxY: maxKurus / 100 * 1.2,
               alignment: BarChartAlignment.spaceAround,
@@ -127,30 +225,140 @@ class IncomeExpenseChart extends StatelessWidget {
                   ),
               ],
             ),
-            duration: _chartDuration,
-            curve: Curves.easeOutCubic,
+      duration: _chartDuration,
+      curve: Curves.easeOutCubic,
+    ),
+    );
+  }
+}
+
+BarChartRodData _rod(Money amount, Color color, double width) {
+  return BarChartRodData(
+    toY: amount.kurus / 100,
+    color: color,
+    width: width,
+    borderRadius: BorderRadius.circular(4),
+  );
+}
+
+/// One line for the period: income raises the running total, expense lowers it.
+class _RunningLine extends StatelessWidget {
+  const _RunningLine({required this.series});
+
+  final List<ReportBucket> series;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final points = _runningKurus(series);
+    var minKurus = 0;
+    var maxKurus = 0;
+    for (final point in points) {
+      if (point < minKurus) minKurus = point;
+      if (point > maxKurus) maxKurus = point;
+    }
+    final span = maxKurus - minKurus;
+    final pad = span == 0 ? 100 : (span * 0.15).round();
+
+    return SizedBox(
+      height: 180,
+      child: LineChart(
+        LineChartData(
+          minX: 0,
+          maxX: series.length.toDouble(),
+          minY: (minKurus - pad) / 100,
+          maxY: (maxKurus + pad) / 100,
+          gridData: const FlGridData(show: false),
+          borderData: FlBorderData(show: false),
+          extraLinesData: ExtraLinesData(
+            horizontalLines: [
+              HorizontalLine(y: 0, color: colors.textMuted.withValues(alpha: 0.35), strokeWidth: 1),
+            ],
           ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            ChartLegend(color: colors.income, label: 'Gelir'),
-            const SizedBox(width: 16),
-            ChartLegend(color: colors.expense, label: 'Gider'),
+          lineTouchData: LineTouchData(
+            touchTooltipData: LineTouchTooltipData(
+              tooltipBorderRadius: BorderRadius.circular(12),
+              tooltipBorder: BorderSide(color: colors.border),
+              fitInsideHorizontally: true,
+              fitInsideVertically: true,
+              getTooltipColor: (spot) => colors.surfaceAlt,
+              getTooltipItems: (spots) => [
+                for (final spot in spots)
+                  LineTooltipItem(
+                    _runningTip(series, points, spot.x.toInt()),
+                    TextStyle(color: colors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+              ],
+            ),
+          ),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                interval: 1,
+                reservedSize: 28,
+                getTitlesWidget: (value, meta) => _runningLabel(value, series, colors.textMuted),
+              ),
+            ),
+          ),
+          lineBarsData: [
+            LineChartBarData(
+              spots: [
+                for (var i = 0; i < points.length; i++) FlSpot(i.toDouble(), points[i] / 100),
+              ],
+              isCurved: series.length > 2,
+              preventCurveOverShooting: true,
+              color: colors.primary,
+              barWidth: 3,
+              isStrokeCapRound: true,
+              dotData: FlDotData(show: series.length <= 16),
+              belowBarData: BarAreaData(
+                show: true,
+                color: colors.primary.withValues(alpha: 0.16),
+                cutOffY: 0,
+                applyCutOffY: true,
+              ),
+            ),
           ],
         ),
-      ],
+        duration: _chartDuration,
+        curve: Curves.easeOutCubic,
+      ),
     );
   }
+}
 
-  BarChartRodData _rod(Money amount, Color color, double width) {
-    return BarChartRodData(
-      toY: amount.kurus / 100,
-      color: color,
-      width: width,
-      borderRadius: BorderRadius.circular(4),
-    );
+/// Starts at zero, then one point per bucket after that bucket's income and expense.
+List<int> _runningKurus(List<ReportBucket> series) {
+  final points = <int>[0];
+  var total = 0;
+  for (final bucket in series) {
+    total += bucket.income.kurus - bucket.expense.kurus;
+    points.add(total);
   }
+  return points;
+}
+
+String _runningTip(List<ReportBucket> series, List<int> points, int index) {
+  final net = Money.fromKurus(points[index]);
+  if (index == 0) return 'Başlangıç\n${net.format()}';
+  return '${series[index - 1].label}\n${net.format()}';
+}
+
+Widget _runningLabel(double value, List<ReportBucket> series, Color color) {
+  final index = value.round();
+  if ((value - index).abs() > 0.01 || index <= 0 || index > series.length) {
+    return const SizedBox.shrink();
+  }
+  final bucketIndex = index - 1;
+  if (!_showLabel(bucketIndex, series.length)) return const SizedBox.shrink();
+  return Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Text(series[bucketIndex].label, style: TextStyle(color: color, fontSize: 10)),
+  );
 }
 
 class CategoryDonut extends StatelessWidget {

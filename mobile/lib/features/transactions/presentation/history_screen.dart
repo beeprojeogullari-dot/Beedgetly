@@ -153,7 +153,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Geçmiş'),
+        title: Text(
+          'Geçmiş',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+              ),
+        ),
         actions: [
           IconButton(
             tooltip: 'İşlem ekle',

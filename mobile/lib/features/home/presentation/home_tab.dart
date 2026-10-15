@@ -11,6 +11,7 @@ import '../../../core/widgets/app_empty.dart';
 import '../../../core/widgets/app_state.dart';
 import '../../../core/widgets/card_heading.dart';
 import '../../../core/widgets/depth_button.dart';
+import '../../../core/widgets/glow_card.dart';
 import '../../transactions/data/category_style.dart';
 import '../../transactions/data/transaction_api.dart';
 import '../../transactions/data/transaction_models.dart';
@@ -19,7 +20,9 @@ import '../../progress/presentation/advice_screen.dart';
 import '../data/daily_series.dart';
 
 class HomeTab extends ConsumerStatefulWidget {
-  const HomeTab({super.key});
+  const HomeTab({super.key, this.onOpenReports});
+
+  final VoidCallback? onOpenReports;
 
   @override
   ConsumerState<HomeTab> createState() => _HomeTabState();
@@ -28,6 +31,7 @@ class HomeTab extends ConsumerStatefulWidget {
 class _HomeTabState extends ConsumerState<HomeTab> {
   late DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   TransactionPage? _monthPage;
+  TransactionPage? _previousMonth;
   TransactionPage? _recent;
   List<DayTotal>? _week;
   String? _error;
@@ -58,16 +62,20 @@ class _HomeTabState extends ConsumerState<HomeTab> {
       final endOfMonth = DateTime(_month.year, _month.month + 1, 0);
       final end = endOfMonth.isAfter(today) ? today : endOfMonth;
       final weekStart = today.subtract(const Duration(days: 6));
+      final previousStart = DateTime(_month.year, _month.month - 1);
+      final previousEnd = DateTime(_month.year, _month.month, 0);
       final results = await Future.wait([
         api.list(from: start, to: end, limit: 1),
         api.list(limit: 5),
         api.list(from: weekStart, to: today, limit: 100),
+        api.list(from: previousStart, to: previousEnd, limit: 1),
       ]);
       if (!mounted) return;
       setState(() {
         _monthPage = results[0];
         _recent = results[1];
         _week = buildDailySeries(results[2].items, weekStart, today);
+        _previousMonth = results[3];
         _loading = false;
       });
     } catch (error) {
@@ -135,7 +143,10 @@ class _HomeTabState extends ConsumerState<HomeTab> {
             monthLabel: formatMonthTr(_month),
             income: month.income,
             expense: month.expense,
-            net: month.net,
+            incomeChange: _change(month.income, _previousMonth?.income),
+            expenseChange: _change(month.expense, _previousMonth?.expense),
+            days: week,
+            onOpenReports: widget.onOpenReports,
           ),
           const SizedBox(height: 16),
           const AdvicePreview(),
@@ -169,81 +180,203 @@ class _HomeTabState extends ConsumerState<HomeTab> {
   }
 }
 
+/// Change against the previous month. Hidden when the previous total is zero.
+String? _change(Money current, Money? previous) {
+  if (previous == null || previous.kurus <= 0) return null;
+  final value = (current.kurus - previous.kurus) * 100 / previous.kurus;
+  final digits = value.abs() >= 10 ? 0 : 1;
+  final text = value.toStringAsFixed(digits).replaceAll('.', ',');
+  return value > 0 ? '+$text%' : '$text%';
+}
+
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({
     required this.monthLabel,
     required this.income,
     required this.expense,
-    required this.net,
+    required this.days,
+    this.incomeChange,
+    this.expenseChange,
+    this.onOpenReports,
   });
 
   final String monthLabel;
   final Money income;
   final Money expense;
-  final Money net;
+  final String? incomeChange;
+  final String? expenseChange;
+  final List<DayTotal> days;
+  final VoidCallback? onOpenReports;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CardHeading(icon: Icons.bar_chart_rounded, title: 'Aylık özet', subtitle: monthLabel),
-            const SizedBox(height: 18),
-            Row(
+    final text = Theme.of(context).textTheme;
+    return GlowCard(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: colors.border)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: CardHeading(icon: Icons.bar_chart_rounded, title: 'Aylık özet', subtitle: monthLabel),
+            ),
+          ),
+          const SizedBox(height: 16),
+          IntrinsicHeight(
+            child: Row(
               children: [
-                _Amount(label: 'Gelir', value: income, tone: colors.income),
-                _StatDivider(color: colors.surfaceAlt),
-                _Amount(label: 'Gider', value: expense, tone: colors.expense),
-                _StatDivider(color: colors.surfaceAlt),
-                _Amount(
-                  label: 'Net',
-                  value: net,
-                  tone: net.kurus >= 0 ? colors.income : colors.expense,
-                ),
+                _Amount(label: 'Gelir', value: income, change: incomeChange, tone: colors.income),
+                VerticalDivider(width: 1, thickness: 1, color: colors.border),
+                _Amount(label: 'Gider', value: expense, change: expenseChange, tone: colors.expense),
               ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 8),
+          _NetSparkline(days: days, color: colors.primary),
+          const SizedBox(height: 8),
+          DecoratedBox(
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: colors.border))),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: OutlinedButton(
+                onPressed: onOpenReports,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: colors.primary,
+                  side: BorderSide(color: colors.primary.withValues(alpha: 0.55)),
+                  minimumSize: const Size.fromHeight(44),
+                  textStyle: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                child: const Text('Tüm raporu gör'),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _StatDivider extends StatelessWidget {
-  const _StatDivider({required this.color});
+class _NetSparkline extends StatelessWidget {
+  const _NetSparkline({required this.days, required this.color});
 
+  final List<DayTotal> days;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
-    return Container(width: 1, height: 36, margin: const EdgeInsets.symmetric(horizontal: 10), color: color);
+    final hasData = days.any((day) => !day.isEmpty);
+    return SizedBox(
+      height: 96,
+      child: hasData
+          ? CustomPaint(
+              painter: _SparklinePainter(
+                values: [for (final day in days) (day.income.kurus - day.expense.kurus).toDouble()],
+                color: color,
+              ),
+              child: const SizedBox.expand(),
+            )
+          : Center(
+              child: Text('Son 7 günde işlem yok.', style: TextStyle(color: context.colors.textMuted)),
+            ),
+    );
   }
 }
 
+class _SparklinePainter extends CustomPainter {
+  _SparklinePainter({required this.values, required this.color});
+
+  final List<double> values;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.length < 2) return;
+    final minValue = values.reduce((a, b) => a < b ? a : b);
+    final maxValue = values.reduce((a, b) => a > b ? a : b);
+    final span = (maxValue - minValue).abs() < 0.001 ? 1.0 : maxValue - minValue;
+    final points = <Offset>[
+      for (var i = 0; i < values.length; i++)
+        Offset(
+          size.width * i / (values.length - 1),
+          size.height * 0.82 - ((values[i] - minValue) / span) * size.height * 0.62,
+        ),
+    ];
+
+    final line = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 0; i < points.length - 1; i++) {
+      final current = points[i];
+      final next = points[i + 1];
+      final mid = Offset((current.dx + next.dx) / 2, (current.dy + next.dy) / 2);
+      line.quadraticBezierTo(current.dx, current.dy, mid.dx, mid.dy);
+    }
+    line.lineTo(points.last.dx, points.last.dy);
+
+    final fill = Path.from(line)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      fill,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [color.withValues(alpha: 0.22), color.withValues(alpha: 0)],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round,
+    );
+
+    final end = points.last;
+    canvas.drawCircle(end, 10, Paint()..color = color.withValues(alpha: 0.25));
+    canvas.drawCircle(end, 4.5, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparklinePainter oldDelegate) =>
+      oldDelegate.values != values || oldDelegate.color != color;
+}
+
 class _Amount extends StatelessWidget {
-  const _Amount({required this.label, required this.value, required this.tone});
+  const _Amount({required this.label, required this.value, required this.tone, this.change});
 
   final String label;
   final Money value;
   final Color tone;
+  final String? change;
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: TextStyle(color: context.colors.textMuted, fontSize: 12)),
-          const SizedBox(height: 4),
-          Text(
-            value.format(),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(color: tone, fontWeight: FontWeight.w700),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: TextStyle(color: context.colors.textMuted, fontSize: 12, fontWeight: FontWeight.w500)),
+            const SizedBox(height: 4),
+            Text(
+              value.format(),
+              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w600, fontSize: 20),
+            ),
+            if (change != null) ...[
+              const SizedBox(height: 4),
+              Text(change!, style: TextStyle(color: tone, fontSize: 12, fontWeight: FontWeight.w600)),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -265,10 +398,9 @@ class _WeekChart extends StatelessWidget {
     }
     final maxY = maxKurus == 0 ? 1.0 : maxKurus / 100 * 1.2;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        child: Column(
+    return GlowCard(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const CardHeading(icon: Icons.stacked_line_chart, title: 'Son 7 gün', subtitle: 'Gelir ve gider'),
@@ -346,7 +478,6 @@ class _WeekChart extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }

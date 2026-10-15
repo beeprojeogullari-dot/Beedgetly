@@ -206,6 +206,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Çubuk'), findsOneWidget);
+    expect(find.text('Çizgi'), findsOneWidget);
+    expect(find.text('Pzt'), findsWidgets);
+    await tester.tap(find.text('Çizgi'));
+    await tester.pumpAndSettle();
     expect(find.text('Pzt'), findsWidgets);
     expect(find.text('Yemek'), findsWidgets);
     expect(find.textContaining('150'), findsWidgets);

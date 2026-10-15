@@ -54,7 +54,13 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     });
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_index]),
+        title: Text(
+          _titles[_index],
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+              ),
+        ),
         actions: [
           ListenableBuilder(
             listenable: session,
@@ -63,7 +69,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               onPressed: session.me == null ? null : () => context.push('/coins'),
               child: CoinAmount(
                 session.me?.coins ?? 0,
-                iconSize: 33,
+                iconSize: 42,
                 style: TextStyle(color: colors.primary, fontWeight: FontWeight.w700),
               ),
             ),
@@ -73,7 +79,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          const HomeTab(),
+          HomeTab(onOpenReports: () => setState(() => _index = 1)),
           ReportsTab(active: _index == 1),
           MarketTab(active: _index == 2),
           const ProfileTab(),

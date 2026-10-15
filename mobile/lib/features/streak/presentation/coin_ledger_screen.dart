@@ -65,9 +65,8 @@ class _CoinLedgerScreenState extends ConsumerState<CoinLedgerScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final name = AppStrings.currencyName;
     return Scaffold(
-      appBar: AppBar(title: Text('$name hareketleri')),
+      appBar: AppBar(title: Text('${AppStrings.currencyTitle} hareketleri')),
       body: _loading
           ? const AppLoading()
           : _error != null && _items.isEmpty
@@ -81,7 +80,7 @@ class _CoinLedgerScreenState extends ConsumerState<CoinLedgerScreen> {
                             const SizedBox(height: 80),
                             AppEmpty(
                               icon: Icons.toll_outlined,
-                              message: 'Henüz $name hareketi yok. Günlük seri girişi burada görünür.',
+                              message: 'Henüz ${AppStrings.currencyName} hareketi yok. Günlük seri girişi burada görünür.',
                             ),
                           ],
                         )

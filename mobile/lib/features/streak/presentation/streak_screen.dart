@@ -157,7 +157,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen> {
                       TextButton(
                         style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
                         onPressed: () => context.push('/coins'),
-                        child: Text('${AppStrings.currencyName} hareketleri'),
+                        child: Text('${AppStrings.currencyTitle} hareketleri'),
                       ),
                     ],
                   ),
