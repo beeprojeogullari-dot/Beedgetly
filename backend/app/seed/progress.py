@@ -16,7 +16,7 @@ ACHIEVEMENTS: tuple[tuple[str, str, str, int, str, dict, int], ...] = (
     ("streak_7", "7 günlük seri", "Seride 7. güne ulaş.", 20, "badge_ach_streak7", {"kind": "streak_day", "min": 7}, 5),
     ("streak_21", "21 günlük seri", "21 günlük bir döngüyü tamamla.", 40, "badge_ach_streak21", {"kind": "streak_cycle", "min": 1}, 6),
     ("first_purchase", "İlk pazar alışverişi", "Pazardan ilk öğeni al.", 15, "badge_ach_purchase", {"kind": "purchase_count", "min": 1}, 7),
-    ("first_milestone", "İlk adım", "İlk milestone'u aç.", 20, "badge_ach_milestone", {"kind": "milestone_count", "min": 1}, 8),
+    ("first_milestone", "İlk adım", "İlk aşamayı aç.", 20, "badge_ach_milestone", {"kind": "milestone_count", "min": 1}, 8),
     ("active_month", "Düzenli kayıt", "Bir ayda en az 20 gün işlem gir.", 25, "badge_ach_active", {"kind": "active_days", "min": 20}, 9),
     ("positive_month", "Pozitif ay", "Bitmiş bir ayda gelir giderden fazla olsun.", 25, "badge_ach_positive", {"kind": "positive_month"}, 10),
 )
@@ -70,9 +70,13 @@ async def seed_progress(session: AsyncSession) -> None:
         for row in await session.scalars(select(MarketItem).where(MarketItem.code.in_(BADGE_NAMES)))
     }
 
-    existing_achievements = set(await session.scalars(select(Achievement.code)))
+    existing_achievements = {
+        row.code: row for row in await session.scalars(select(Achievement))
+    }
     for code, name, description, reward, badge_code, rule, order in ACHIEVEMENTS:
-        if code in existing_achievements:
+        current = existing_achievements.get(code)
+        if current is not None:
+            current.description = description
             continue
         session.add(
             Achievement(

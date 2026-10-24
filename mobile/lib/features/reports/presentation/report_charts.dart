@@ -107,7 +107,7 @@ class _IncomeExpenseChartState extends State<IncomeExpenseChart> {
             ],
           )
         else
-          ChartLegend(color: colors.primary, label: 'Net bakiye'),
+          ChartLegend(color: colors.primary, label: 'Net Bakiye'),
       ],
     );
   }
@@ -524,10 +524,10 @@ class NetLineChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     if (series.isEmpty || netSeries.length != series.length) {
-      return const ChartEmpty(message: 'Net bakiye için işlem yok.');
+      return const ChartEmpty(message: 'Net Bakiye için işlem yok.');
     }
     final hasData = series.any((bucket) => bucket.income.kurus > 0 || bucket.expense.kurus > 0);
-    if (!hasData) return const ChartEmpty(message: 'Net bakiye için işlem yok.');
+    if (!hasData) return const ChartEmpty(message: 'Net Bakiye için işlem yok.');
 
     final bounds = _bounds(netSeries);
     return SizedBox(

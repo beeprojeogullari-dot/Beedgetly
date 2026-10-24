@@ -63,7 +63,7 @@ class MilestoneScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final milestones = ref.watch(_milestonesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text("Milestone'lar")),
+      appBar: AppBar(title: const Text('Aşamalar')),
       body: milestones.when(
         loading: () => const AppLoading(),
         error: (error, _) => AppErrorView(

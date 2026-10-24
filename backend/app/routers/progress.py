@@ -16,7 +16,7 @@ def _uuid(value: str) -> UUID:
     try:
         return UUID(value)
     except ValueError:
-        raise AppError(404, "not_found", "Milestone bulunamadı.") from None
+        raise AppError(404, "not_found", "Aşama bulunamadı.") from None
 
 
 @router.get("/achievements", response_model=AchievementList)

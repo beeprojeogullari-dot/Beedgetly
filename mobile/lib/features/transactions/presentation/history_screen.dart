@@ -243,7 +243,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   _Total(label: 'Gelir', value: _income, color: colors.income),
                   _Total(label: 'Gider', value: _expense, color: colors.expense),
                   _Total(
-                    label: 'Net bakiye',
+                    label: 'Net Bakiye',
                     value: _income - _expense,
                     color: (_income - _expense).kurus >= 0 ? colors.income : colors.expense,
                   ),

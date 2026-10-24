@@ -261,7 +261,7 @@ void main() {
     await tester.pump();
     expect(find.text('Bu dönemde işlem yok.'), findsOneWidget);
     expect(find.text('Tasarruf oranı'), findsOneWidget);
-    expect(find.text('Net bakiye'), findsOneWidget);
+    expect(find.text('Net Bakiye'), findsOneWidget);
   });
 }
 

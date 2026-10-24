@@ -92,7 +92,7 @@ String ledgerReasonLabel(String reason) => switch (reason) {
       'streak_bonus' => 'Seri bonusu',
       'achievement' => 'Başarım',
       'market_purchase' => 'Pazar',
-      'milestone_unlock' => 'Milestone',
+      'milestone_unlock' => 'Aşama',
       'admin' => 'Düzeltme',
       _ => reason,
     };

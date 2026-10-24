@@ -547,7 +547,7 @@ class _Shortcuts extends StatelessWidget {
         const SizedBox(height: 10),
         DepthButton(
           icon: Icons.flag_outlined,
-          label: "Milestone'lar",
+          label: 'Aşamalar',
           expand: true,
           onPressed: () => context.push('/milestones'),
         ),
@@ -563,13 +563,55 @@ class _Shortcuts extends StatelessWidget {
   }
 }
 
-class _TransactionTile extends ConsumerWidget {
+class _TransactionTile extends ConsumerStatefulWidget {
   const _TransactionTile({super.key, required this.item, required this.onRemoved});
 
   final TransactionItem item;
   final VoidCallback onRemoved;
 
-  Future<bool> _confirmDelete(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<_TransactionTile> createState() => _TransactionTileState();
+}
+
+class _TransactionTileState extends ConsumerState<_TransactionTile> with TickerProviderStateMixin {
+  late final AnimationController _slide;
+  late final AnimationController _collapse;
+
+  double _dx = 0;
+  double _from = 0;
+  double _to = 0;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _slide = AnimationController(vsync: this, duration: const Duration(milliseconds: 360))..addListener(_onSlide);
+    _collapse = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
+  }
+
+  @override
+  void dispose() {
+    _slide.dispose();
+    _collapse.dispose();
+    super.dispose();
+  }
+
+  void _onSlide() {
+    if (!mounted) return;
+    final t = Curves.easeOutCubic.transform(_slide.value);
+    setState(() => _dx = _from + (_to - _from) * t);
+  }
+
+  Future<void> _glide(double target, Duration duration) {
+    _slide.stop();
+    _from = _dx;
+    _to = target;
+    _slide.duration = duration;
+    return _slide.forward(from: 0);
+  }
+
+  Future<bool> _confirmDelete() async {
+    final item = widget.item;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -581,56 +623,116 @@ class _TransactionTile extends ConsumerWidget {
         ],
       ),
     );
-    if (ok != true || !context.mounted) return false;
+    if (ok != true || !mounted) return false;
     try {
       await ref.read(transactionApiProvider).deleteTransaction(item.id);
       return true;
     } on ApiException catch (error) {
-      if (context.mounted) showMessage(context, error.message);
+      if (mounted) showMessage(context, error.message);
       return false;
     }
   }
 
+  Future<void> _settle(double width, double velocity) async {
+    final open = velocity < -700 || _dx.abs() > width * 0.34;
+    await _glide(open ? -width : 0, Duration(milliseconds: open ? 280 : 420));
+    if (!open || !mounted) return;
+    _busy = true;
+    final removed = await _confirmDelete();
+    if (!mounted) return;
+    if (!removed) {
+      _busy = false;
+      await _glide(0, const Duration(milliseconds: 420));
+      return;
+    }
+    await _collapse.forward();
+    if (!mounted) return;
+    notifyTransactionsChanged(ref);
+    widget.onRemoved();
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final colors = context.colors;
+    final item = widget.item;
     final tone = item.isIncome ? colors.income : colors.expense;
-    return Dismissible(
-      key: ValueKey(item.id),
-      direction: DismissDirection.endToStart,
-      confirmDismiss: (_) => _confirmDelete(context, ref),
-      onDismissed: (_) {
-        onRemoved();
-        notifyTransactionsChanged(ref);
+    return AnimatedBuilder(
+      animation: _collapse,
+      builder: (context, child) {
+        final factor = 1 - Curves.easeInOutCubic.transform(_collapse.value);
+        if (factor == 0) return const SizedBox.shrink();
+        return ClipRect(
+          child: Align(alignment: Alignment.topCenter, heightFactor: factor, child: child),
+        );
       },
-      background: Container(
-        alignment: Alignment.centerRight,
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.only(right: 20),
-        decoration: BoxDecoration(
-          color: colors.expense,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Icon(Icons.delete_outline, color: colors.textPrimary),
-      ),
-      child: Card(
-        margin: const EdgeInsets.only(bottom: 8),
-        child: ListTile(
-          onTap: () => context.push('/transactions/${item.id}', extra: item),
-          leading: CircleAvatar(
-            backgroundColor: colors.surfaceAlt,
-            child: Icon(categoryIcon(item.category.icon), color: item.category.color),
-          ),
-          title: Text(item.category.name),
-          subtitle: Text(
-            item.note == null ? formatDateTr(item.occurredOn) : '${formatDateTr(item.occurredOn)} · ${item.note}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: Text(
-            '${item.isIncome ? '+' : '−'}${item.amount.format()}',
-            style: TextStyle(color: tone, fontWeight: FontWeight.w600),
-          ),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final reveal = width == 0 ? 0.0 : Curves.easeOut.transform((_dx.abs() / width).clamp(0.0, 1.0));
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.expense,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 22),
+                        child: Opacity(
+                          opacity: reveal,
+                          child: Transform.scale(
+                            scale: 0.7 + 0.3 * reveal,
+                            child: Icon(Icons.delete_outline, color: colors.textPrimary),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  onHorizontalDragStart: _busy ? null : (_) => _slide.stop(),
+                  onHorizontalDragUpdate: _busy
+                      ? null
+                      : (details) {
+                          setState(() => _dx = (_dx + details.delta.dx).clamp(-width, 0));
+                        },
+                  onHorizontalDragEnd: _busy
+                      ? null
+                      : (details) => _settle(width, details.velocity.pixelsPerSecond.dx),
+                  child: Transform.translate(
+                    offset: Offset(_dx, 0),
+                    child: Card(
+                      margin: EdgeInsets.zero,
+                      child: ListTile(
+                        onTap: _busy || _dx != 0 ? null : () => context.push('/transactions/${item.id}', extra: item),
+                        leading: CircleAvatar(
+                          backgroundColor: colors.surfaceAlt,
+                          child: Icon(categoryIcon(item.category.icon), color: item.category.color),
+                        ),
+                        title: Text(item.category.name),
+                        subtitle: Text(
+                          item.note == null
+                              ? formatDateTr(item.occurredOn)
+                              : '${formatDateTr(item.occurredOn)} · ${item.note}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: Text(
+                          '${item.isIncome ? '+' : '−'}${item.amount.format()}',
+                          style: TextStyle(color: tone, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

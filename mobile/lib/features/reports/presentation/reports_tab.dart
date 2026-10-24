@@ -223,7 +223,7 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
             ),
             const SizedBox(height: 16),
             ChartCard(
-              title: 'Kümülatif net bakiye',
+              title: 'Kümülatif Net Bakiye',
               child: NetLineChart(series: summary.series, netSeries: summary.netSeries),
             ),
           ],
@@ -360,7 +360,7 @@ class _TotalsCard extends StatelessWidget {
             Row(
               children: [
                 _Stat(
-                  label: 'Net bakiye',
+                  label: 'Net Bakiye',
                   value: summary.net.format(),
                   tone: summary.net.kurus >= 0 ? colors.income : colors.expense,
                 ),

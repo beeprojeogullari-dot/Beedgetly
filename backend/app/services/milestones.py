@@ -35,7 +35,7 @@ async def unlock(db: AsyncSession, user: User, milestone_id: uuid.UUID, today: d
         raise AppError(404, "user_not_registered", "Kullanıcı kaydı bulunamadı.")
     row = await db.get(Milestone, milestone_id)
     if row is None:
-        raise AppError(404, "not_found", "Milestone bulunamadı.")
+        raise AppError(404, "not_found", "Aşama bulunamadı.")
     if await db.get(UserMilestone, (locked.id, row.id)) is not None:
         raise AppError(409, "already_unlocked", "Bu adım zaten açık.")
     if row.order_index > 1:
