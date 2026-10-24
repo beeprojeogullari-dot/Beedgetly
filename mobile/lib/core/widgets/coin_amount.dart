@@ -18,10 +18,12 @@ class CoinAmount extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = signed && amount > 0 ? '+$amount' : '$amount';
+    final base = style ?? DefaultTextStyle.of(context).style;
     return Semantics(
       label: label,
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Image.asset(
             'assets/brand/coin.png',
@@ -33,7 +35,10 @@ class CoinAmount extends StatelessWidget {
                 Icon(Icons.hexagon_outlined, size: iconSize),
           ),
           SizedBox(width: iconSize * 0.28),
-          Text(label, style: style),
+          Text(
+            label,
+            style: base.copyWith(fontSize: iconSize * 0.62, height: 1),
+          ),
         ],
       ),
     );

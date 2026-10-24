@@ -8,6 +8,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_state.dart';
 import '../../../core/widgets/card_heading.dart';
+import '../../../core/widgets/glow_card.dart';
 import '../data/progress_api.dart';
 import '../data/progress_models.dart';
 
@@ -51,13 +52,14 @@ class AdvicePreview extends ConsumerWidget {
     final advice = ref.watch(adviceProvider);
     final colors = context.colors;
     return advice.when(
-      loading: () => const Card(
-        child: Padding(
-          padding: EdgeInsets.all(20),
+      loading: () => const GlowCard(
+        child: SizedBox(
+          height: 48,
           child: Center(child: CircularProgressIndicator()),
         ),
       ),
-      error: (error, _) => Card(
+      error: (error, _) => GlowCard(
+        padding: EdgeInsets.zero,
         child: ListTile(
           title: Text(ApiException.from(error).message),
           trailing: IconButton(
@@ -70,10 +72,9 @@ class AdvicePreview extends ConsumerWidget {
       data: (list) {
         final open = list.items.where((item) => !item.locked).firstOrNull;
         if (open == null) return const SizedBox.shrink();
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
+        return GlowCard(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+          child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const CardHeading(icon: Icons.lightbulb_outline, title: 'Günün tavsiyesi'),
@@ -92,7 +93,6 @@ class AdvicePreview extends ConsumerWidget {
                 ),
               ],
             ),
-          ),
         );
       },
     );
@@ -112,10 +112,9 @@ class _AdviceCard extends StatelessWidget {
       'positive' => colors.income,
       _ => colors.primary,
     };
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+    return GlowCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -129,7 +128,6 @@ class _AdviceCard extends StatelessWidget {
             Text(item.body),
           ],
         ),
-      ),
     );
   }
 }
@@ -142,10 +140,9 @@ class _LockedAdviceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+    return GlowCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -173,7 +170,6 @@ class _LockedAdviceCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }

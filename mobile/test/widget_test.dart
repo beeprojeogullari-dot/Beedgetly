@@ -11,6 +11,7 @@ import 'package:beedgetly/features/market/data/market_models.dart';
 import 'package:beedgetly/features/progress/data/progress_api.dart';
 import 'package:beedgetly/features/progress/data/progress_models.dart';
 import 'package:beedgetly/features/reports/presentation/report_charts.dart';
+import 'package:beedgetly/features/reports/presentation/reports_tab.dart';
 import 'package:beedgetly/features/reports/data/report_api.dart';
 import 'package:beedgetly/features/reports/data/report_models.dart';
 import 'package:beedgetly/features/reports/data/report_period.dart';
@@ -249,8 +250,18 @@ void main() {
     expect(find.text('Haftalık'), findsOneWidget);
     expect(find.text('Aylık'), findsOneWidget);
     expect(find.text('Yıllık'), findsOneWidget);
+    expect(find.text('Dolar'), findsOneWidget);
+    expect(find.text('Euro'), findsOneWidget);
+    expect(find.text('Enflasyon'), findsOneWidget);
+    expect(find.text('Faiz'), findsOneWidget);
+    await tester.drag(
+      find.descendant(of: find.byType(ReportsTab), matching: find.byType(ListView)),
+      const Offset(0, -700),
+    );
+    await tester.pump();
     expect(find.text('Bu dönemde işlem yok.'), findsOneWidget);
     expect(find.text('Tasarruf oranı'), findsOneWidget);
+    expect(find.text('Net bakiye'), findsOneWidget);
   });
 }
 
@@ -273,6 +284,19 @@ class _EmptyReports extends ReportApi {
       netSeries: const [],
       expenseCategories: const [],
       incomeCategories: const [],
+    );
+  }
+
+  @override
+  Future<MarketSnapshot> indicators() async {
+    return MarketSnapshot(
+      usd: 41.25,
+      eur: 47.8,
+      fxDate: DateTime(2026, 10, 24),
+      inflationPercent: 2.5,
+      inflationMonth: DateTime(2026, 9),
+      policyRate: 36,
+      rateDate: DateTime(2026, 10, 23),
     );
   }
 }

@@ -9,6 +9,7 @@ import '../../../core/utils/dates.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_empty.dart';
 import '../../../core/widgets/app_state.dart';
+import '../../../core/widgets/auth_scaffold.dart';
 import '../../../core/widgets/card_heading.dart';
 import '../../../core/widgets/depth_button.dart';
 import '../../../core/widgets/glow_card.dart';
@@ -169,7 +170,23 @@ class _HomeTabState extends ConsumerState<HomeTab> {
           if (recent.isEmpty)
             const AppEmpty(icon: Icons.receipt_long_outlined, message: 'Henüz işlem yok.')
           else
-            for (final item in recent) _TransactionTile(item: item),
+            for (final item in recent)
+              _TransactionTile(
+                key: ValueKey(item.id),
+                item: item,
+                onRemoved: () {
+                  final page = _recent;
+                  if (page == null) return;
+                  setState(() {
+                    _recent = TransactionPage(
+                      items: [for (final current in page.items) if (current.id != item.id) current],
+                      nextCursor: page.nextCursor,
+                      income: page.income,
+                      expense: page.expense,
+                    );
+                  });
+                },
+              ),
           if (_error != null) ...[
             const SizedBox(height: 12),
             Text(_error!, style: TextStyle(color: colors.expense)),
@@ -546,32 +563,74 @@ class _Shortcuts extends StatelessWidget {
   }
 }
 
-class _TransactionTile extends StatelessWidget {
-  const _TransactionTile({required this.item});
+class _TransactionTile extends ConsumerWidget {
+  const _TransactionTile({super.key, required this.item, required this.onRemoved});
 
   final TransactionItem item;
+  final VoidCallback onRemoved;
+
+  Future<bool> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('İşlemi sil'),
+        content: Text('${item.category.name} · ${item.amount.format()} kalıcı olarak silinsin mi?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Vazgeç')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sil')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return false;
+    try {
+      await ref.read(transactionApiProvider).deleteTransaction(item.id);
+      return true;
+    } on ApiException catch (error) {
+      if (context.mounted) showMessage(context, error.message);
+      return false;
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
     final tone = item.isIncome ? colors.income : colors.expense;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        onTap: () => context.push('/transactions/${item.id}', extra: item),
-        leading: CircleAvatar(
-          backgroundColor: colors.surfaceAlt,
-          child: Icon(categoryIcon(item.category.icon), color: item.category.color),
+    return Dismissible(
+      key: ValueKey(item.id),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (_) => _confirmDelete(context, ref),
+      onDismissed: (_) {
+        onRemoved();
+        notifyTransactionsChanged(ref);
+      },
+      background: Container(
+        alignment: Alignment.centerRight,
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.only(right: 20),
+        decoration: BoxDecoration(
+          color: colors.expense,
+          borderRadius: BorderRadius.circular(24),
         ),
-        title: Text(item.category.name),
-        subtitle: Text(
-          item.note == null ? formatDateTr(item.occurredOn) : '${formatDateTr(item.occurredOn)} · ${item.note}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: Text(
-          '${item.isIncome ? '+' : '−'}${item.amount.format()}',
-          style: TextStyle(color: tone, fontWeight: FontWeight.w600),
+        child: Icon(Icons.delete_outline, color: colors.textPrimary),
+      ),
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        child: ListTile(
+          onTap: () => context.push('/transactions/${item.id}', extra: item),
+          leading: CircleAvatar(
+            backgroundColor: colors.surfaceAlt,
+            child: Icon(categoryIcon(item.category.icon), color: item.category.color),
+          ),
+          title: Text(item.category.name),
+          subtitle: Text(
+            item.note == null ? formatDateTr(item.occurredOn) : '${formatDateTr(item.occurredOn)} · ${item.note}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: Text(
+            '${item.isIncome ? '+' : '−'}${item.amount.format()}',
+            style: TextStyle(color: tone, fontWeight: FontWeight.w600),
+          ),
         ),
       ),
     );

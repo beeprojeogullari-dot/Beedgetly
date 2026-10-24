@@ -1,0 +1,172 @@
+import asyncio
+from datetime import date, datetime, timedelta, timezone
+from decimal import ROUND_HALF_UP, Decimal
+
+import httpx
+
+from app.core.config import settings
+from app.core.errors import AppError
+from app.core.time import today_local
+from app.schemas.reports import TcmbIndicators
+
+_BASE = "https://evds3.tcmb.gov.tr/igmevdsms-dis/series="
+_USD = "TP.DK.USD.S.YTL"
+_EUR = "TP.DK.EUR.S.YTL"
+_INFLATION = "TP.TUKFIY2025.GENEL"
+_RATE = "TP.APIFON4"
+_CACHE_TTL = timedelta(hours=6)
+_UNAVAILABLE = "TCMB verisi şu an alınamadı."
+
+_cache_value: TcmbIndicators | None = None
+_cache_at: datetime | None = None
+_lock = asyncio.Lock()
+
+
+def clear_cache() -> None:
+    global _cache_value, _cache_at
+    _cache_value = None
+    _cache_at = None
+
+
+def _series_key(code: str) -> str:
+    return code.replace(".", "_")
+
+
+def _parse_tarih(value: object) -> date:
+    text = str(value).strip()
+    parts = text.split("-")
+    if len(parts) == 3 and len(parts[0]) == 2:
+        day, month, year = (int(part) for part in parts)
+        return date(year, month, day)
+    if len(parts) == 3 and len(parts[0]) == 4:
+        year, month, day = (int(part) for part in parts)
+        return date(year, month, day)
+    if len(parts) == 2 and len(parts[0]) == 4:
+        year, month = (int(part) for part in parts)
+        return date(year, month, 1)
+    raise ValueError(text)
+
+
+def _decimal(raw: object) -> Decimal | None:
+    if raw is None:
+        return None
+    text = str(raw).strip().replace(",", ".")
+    if text == "" or text.lower() == "null":
+        return None
+    return Decimal(text)
+
+
+def _points(payload: dict, code: str) -> list[tuple[date, Decimal]]:
+    key = _series_key(code)
+    points: list[tuple[date, Decimal]] = []
+    for item in payload.get("items") or []:
+        if not isinstance(item, dict):
+            continue
+        value = _decimal(item.get(key, item.get(code)))
+        if value is None:
+            continue
+        points.append((_parse_tarih(item.get("Tarih") or item.get("tarih")), value))
+    points.sort(key=lambda pair: pair[0])
+    return points
+
+
+def _latest(points: list[tuple[date, Decimal]]) -> tuple[date, Decimal]:
+    if not points:
+        raise ValueError("empty series")
+    return points[-1]
+
+
+def _shift_month(day: date, delta: int) -> date:
+    index = day.year * 12 + day.month - 1 + delta
+    year, month = divmod(index, 12)
+    return date(year, month + 1, 1)
+
+
+def _months_ago(today: date, months: int) -> date:
+    return _shift_month(date(today.year, today.month, 1), -months)
+
+
+def _inflation(points: list[tuple[date, Decimal]], today: date) -> tuple[Decimal, date]:
+    by_month = {date(day.year, day.month, 1): value for day, value in points}
+    current = date(today.year, today.month, 1)
+    months = sorted(month for month in by_month if month < current)
+    if len(months) < 2:
+        raise ValueError("inflation")
+    previous = _shift_month(current, -1)
+    before = _shift_month(previous, -1)
+    if previous in by_month and before in by_month and by_month[before] != 0:
+        target, prior = previous, before
+    else:
+        target, prior = months[-1], months[-2]
+    if by_month[prior] == 0:
+        raise ValueError("inflation")
+    change = (by_month[target] - by_month[prior]) / by_month[prior] * Decimal(100)
+    return change.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), target
+
+
+def build_indicators(
+    fx_payload: dict,
+    inflation_payload: dict,
+    rate_payload: dict,
+    today: date,
+) -> TcmbIndicators:
+    try:
+        usd_day, usd = _latest(_points(fx_payload, _USD))
+        eur_day, eur = _latest(_points(fx_payload, _EUR))
+        inflation, inflation_month = _inflation(_points(inflation_payload, _INFLATION), today)
+        rate_day, rate = _latest(_points(rate_payload, _RATE))
+    except (ArithmeticError, ValueError, KeyError) as exc:
+        raise AppError(502, "tcmb_unavailable", _UNAVAILABLE) from exc
+    return TcmbIndicators(
+        usd=usd.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
+        eur=eur.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
+        fx_date=max(usd_day, eur_day),
+        inflation_percent=inflation,
+        inflation_month=inflation_month,
+        policy_rate=rate.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
+        rate_date=rate_day,
+    )
+
+
+async def _get(client: httpx.AsyncClient, key: str, series: str, start: date, end: date, frequency: int | None = None) -> dict:
+    parts = [
+        f"startDate={start.strftime('%d-%m-%Y')}",
+        f"endDate={end.strftime('%d-%m-%Y')}",
+        "type=json",
+    ]
+    if frequency is not None:
+        parts.append(f"frequency={frequency}")
+    # EVDS reads these fields from the path. A normal query string is ignored.
+    url = f"{_BASE}{series}&{'&'.join(parts)}"
+    response = await client.get(url, headers={"key": key}, timeout=20)
+    if response.status_code != 200:
+        raise AppError(502, "tcmb_unavailable", _UNAVAILABLE)
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise AppError(502, "tcmb_unavailable", _UNAVAILABLE)
+    return payload
+
+
+async def current_indicators() -> TcmbIndicators:
+    global _cache_value, _cache_at
+    async with _lock:
+        now = datetime.now(timezone.utc)
+        if _cache_value is not None and _cache_at is not None and now - _cache_at < _CACHE_TTL:
+            return _cache_value
+        key = settings.tcmb_evds_key.strip()
+        if not key:
+            raise AppError(503, "tcmb_unconfigured", "TCMB anahtarı tanımlı değil.")
+        today = today_local()
+        try:
+            async with httpx.AsyncClient() as client:
+                fx, inflation, rate = await asyncio.gather(
+                    _get(client, key, f"{_USD}-{_EUR}", today - timedelta(days=21), today),
+                    _get(client, key, _INFLATION, _months_ago(today, 14), today, frequency=5),
+                    _get(client, key, _RATE, today - timedelta(days=21), today),
+                )
+        except (httpx.HTTPError, ValueError) as exc:
+            raise AppError(502, "tcmb_unavailable", _UNAVAILABLE) from exc
+        snapshot = build_indicators(fx, inflation, rate, today)
+        _cache_value = snapshot
+        _cache_at = now
+        return snapshot

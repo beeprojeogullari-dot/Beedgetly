@@ -23,6 +23,13 @@ class ReportApi {
       return ReportSummary.fromJson(response.data!);
     });
   }
+
+  Future<MarketSnapshot> indicators() {
+    return guardApi(() async {
+      final response = await _dio.get<Map<String, dynamic>>('/reports/indicators');
+      return MarketSnapshot.fromJson(response.data!);
+    });
+  }
 }
 
 final reportApiProvider = Provider<ReportApi>((ref) => ReportApi(ref.watch(dioProvider)));

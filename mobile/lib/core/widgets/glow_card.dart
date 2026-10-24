@@ -2,52 +2,25 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// Dark surface with a soft primary glow, matching the dashboard card style.
+/// Dashboard panel. Same flat ink as a transaction card.
 class GlowCard extends StatelessWidget {
-  const GlowCard({super.key, required this.child, this.padding});
+  const GlowCard({super.key, required this.child, this.padding, this.radius = 24});
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final resolved = padding ?? const EdgeInsets.fromLTRB(20, 20, 20, 18);
     return Container(
       clipBehavior: Clip.antiAlias,
+      padding: resolved,
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: colors.border),
+        color: context.colors.surface,
+        borderRadius: BorderRadius.circular(radius),
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            top: -90,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Container(
-                width: 240,
-                height: 180,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.primary.withValues(alpha: 0.16),
-                      blurRadius: 70,
-                      spreadRadius: 24,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: padding ?? const EdgeInsets.fromLTRB(20, 20, 20, 18),
-            child: child,
-          ),
-        ],
-      ),
+      child: child,
     );
   }
 }

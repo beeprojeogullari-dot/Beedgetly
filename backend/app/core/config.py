@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     firebase_credentials_path: str = "./firebase-service-account.json"
     firebase_project_id: str = "beedgetly"
     tz: str = "Europe/Istanbul"
+    tcmb_evds_key: str = ""
 
     streak_max_days: int = 21
     streak_daily_coins: int = 5

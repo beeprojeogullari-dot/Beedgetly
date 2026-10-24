@@ -130,3 +130,33 @@ class ReportSummary {
     );
   }
 }
+
+class MarketSnapshot {
+  const MarketSnapshot({
+    required this.usd,
+    required this.eur,
+    required this.fxDate,
+    required this.inflationPercent,
+    required this.inflationMonth,
+    required this.policyRate,
+    required this.rateDate,
+  });
+
+  final double usd;
+  final double eur;
+  final DateTime fxDate;
+  final double inflationPercent;
+  final DateTime inflationMonth;
+  final double policyRate;
+  final DateTime rateDate;
+
+  factory MarketSnapshot.fromJson(Map<String, dynamic> json) => MarketSnapshot(
+        usd: double.parse(json['usd'].toString()),
+        eur: double.parse(json['eur'].toString()),
+        fxDate: parseIsoDate(json['fx_date'] as String),
+        inflationPercent: double.parse(json['inflation_percent'].toString()),
+        inflationMonth: parseIsoDate(json['inflation_month'] as String),
+        policyRate: double.parse(json['policy_rate'].toString()),
+        rateDate: parseIsoDate(json['rate_date'] as String),
+      );
+}

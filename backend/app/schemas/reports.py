@@ -28,6 +28,16 @@ class CategorySlice(BaseModel):
     share: Decimal
 
 
+class TcmbIndicators(BaseModel):
+    usd: Decimal
+    eur: Decimal
+    fx_date: date
+    inflation_percent: Decimal
+    inflation_month: date
+    policy_rate: Decimal
+    rate_date: date
+
+
 class ReportSummary(BaseModel):
     period: ReportPeriod
     anchor: date

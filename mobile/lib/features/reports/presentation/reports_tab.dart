@@ -11,6 +11,7 @@ import '../../transactions/data/transaction_api.dart';
 import '../data/report_api.dart';
 import '../data/report_models.dart';
 import '../data/report_period.dart';
+import 'indicator_cards.dart';
 import 'report_charts.dart';
 
 class ReportsTab extends ConsumerStatefulWidget {
@@ -26,8 +27,11 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
   ReportPeriod _period = ReportPeriod.month;
   late DateTime _anchor = dateOnly(DateTime.now());
   ReportSummary? _summary;
+  MarketSnapshot? _indicators;
   String? _error;
+  String? _indicatorError;
   bool _loading = false;
+  bool _indicatorLoading = false;
   int _request = 0;
   int _slice = 0;
   String _kind = 'expense';
@@ -35,13 +39,19 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
   @override
   void initState() {
     super.initState();
-    if (widget.active) Future.microtask(_load);
+    if (widget.active) {
+      Future.microtask(_load);
+      Future.microtask(_loadIndicators);
+    }
   }
 
   @override
   void didUpdateWidget(ReportsTab oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.active && !oldWidget.active) Future.microtask(_load);
+    if (widget.active && !oldWidget.active) {
+      Future.microtask(_load);
+      if (_indicators == null) Future.microtask(_loadIndicators);
+    }
   }
 
   Future<void> _load() async {
@@ -64,6 +74,25 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
       setState(() {
         _error = ApiException.from(error).message;
         _loading = false;
+      });
+    }
+  }
+
+  Future<void> _loadIndicators() async {
+    setState(() => _indicatorLoading = true);
+    try {
+      final snapshot = await ref.read(reportApiProvider).indicators();
+      if (!mounted) return;
+      setState(() {
+        _indicators = snapshot;
+        _indicatorError = null;
+        _indicatorLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _indicatorError = ApiException.from(error).message;
+        _indicatorLoading = false;
       });
     }
   }
@@ -108,7 +137,7 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
     final emptyKind = _kind == 'income' ? 'Bu dönemde gelir kaydı yok.' : 'Bu dönemde gider kaydı yok.';
 
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () => Future.wait([_load(), _loadIndicators()]),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -122,6 +151,13 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
                 backgroundColor: colors.surfaceAlt,
               ),
             ),
+          IndicatorBoard(
+            snapshot: _indicators,
+            loading: _indicatorLoading,
+            error: _indicatorError,
+            onRetry: _loadIndicators,
+          ),
+          const SizedBox(height: 16),
           _PeriodSwitch(period: _period, onChanged: _setPeriod),
           const SizedBox(height: 4),
           Row(
@@ -187,7 +223,7 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
             ),
             const SizedBox(height: 16),
             ChartCard(
-              title: 'Kümülatif net',
+              title: 'Kümülatif net bakiye',
               child: NetLineChart(series: summary.series, netSeries: summary.netSeries),
             ),
           ],
@@ -324,7 +360,7 @@ class _TotalsCard extends StatelessWidget {
             Row(
               children: [
                 _Stat(
-                  label: 'Net',
+                  label: 'Net bakiye',
                   value: summary.net.format(),
                   tone: summary.net.kurus >= 0 ? colors.income : colors.expense,
                 ),
