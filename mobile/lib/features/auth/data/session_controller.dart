@@ -154,6 +154,7 @@ class SessionController extends ChangeNotifier {
 
   Future<void> deleteAccount() async {
     await _api.deleteMe();
+    await RememberedEmail.clear();
     await _firebase.signOut();
   }
 

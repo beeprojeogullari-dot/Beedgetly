@@ -213,6 +213,7 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
                   const SizedBox(height: 12),
                   CategoryDonut(
                     key: ValueKey(_kind),
+                    kind: _kind,
                     slices: slices,
                     selected: _slice,
                     emptyMessage: emptyKind,

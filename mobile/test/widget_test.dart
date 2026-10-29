@@ -191,6 +191,7 @@ void main() {
             children: [
               IncomeExpenseChart(series: series),
               CategoryDonut(
+                kind: 'expense',
                 slices: slices,
                 selected: selected,
                 emptyMessage: 'Bu dönemde gider kaydı yok.',

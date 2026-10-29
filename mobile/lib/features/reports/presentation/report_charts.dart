@@ -361,15 +361,25 @@ Widget _runningLabel(double value, List<ReportBucket> series, Color color) {
   );
 }
 
+/// Income slices stay in the green family, expense slices in the red family.
+/// Stored category colors are not used here, so a gold category cannot paint the chart yellow.
+Color categorySliceColor(Color base, int index, int count) {
+  if (count <= 1) return base;
+  final light = Color.lerp(base, Colors.white, 0.45)!;
+  return Color.lerp(base, light, index / (count - 1))!;
+}
+
 class CategoryDonut extends StatelessWidget {
   const CategoryDonut({
     super.key,
+    required this.kind,
     required this.slices,
     required this.selected,
     required this.emptyMessage,
     required this.onSelect,
   });
 
+  final String kind;
   final List<CategorySlice> slices;
   final int selected;
   final String emptyMessage;
@@ -379,8 +389,10 @@ class CategoryDonut extends StatelessWidget {
   Widget build(BuildContext context) {
     if (slices.isEmpty) return ChartEmpty(message: emptyMessage);
     final colors = context.colors;
+    final base = kind == 'income' ? colors.income : colors.expense;
     final index = selected.clamp(0, slices.length - 1);
     final current = slices[index];
+    Color toneAt(int i) => categorySliceColor(base, i, slices.length);
 
     return Column(
       children: [
@@ -413,7 +425,7 @@ class CategoryDonut extends StatelessWidget {
                           for (var i = 0; i < slices.length; i++)
                             PieChartSectionData(
                               value: slices[i].amount.kurus.toDouble(),
-                              color: slices[i].color,
+                              color: toneAt(i),
                               radius: i == index ? selectedRadius : selectedRadius * 0.86,
                               showTitle: false,
                               borderSide: BorderSide(color: colors.background, width: 2),
@@ -462,6 +474,7 @@ class CategoryDonut extends StatelessWidget {
         for (var i = 0; i < slices.length; i++)
           _SliceRow(
             slice: slices[i],
+            color: toneAt(i),
             selected: i == index,
             onTap: () => onSelect(i),
           ),
@@ -471,9 +484,10 @@ class CategoryDonut extends StatelessWidget {
 }
 
 class _SliceRow extends StatelessWidget {
-  const _SliceRow({required this.slice, required this.selected, required this.onTap});
+  const _SliceRow({required this.slice, required this.color, required this.selected, required this.onTap});
 
   final CategorySlice slice;
+  final Color color;
   final bool selected;
   final VoidCallback onTap;
 
@@ -497,7 +511,7 @@ class _SliceRow extends StatelessWidget {
                   Container(
                     width: 10,
                     height: 10,
-                    decoration: BoxDecoration(color: slice.color, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
                   ),
                   const SizedBox(width: 10),
                   Expanded(child: Text(slice.name)),

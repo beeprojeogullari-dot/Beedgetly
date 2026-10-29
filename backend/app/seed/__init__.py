@@ -8,6 +8,7 @@ async def _run() -> None:
     from app.seed.categories import seed_categories
 
     try:
+        from app.seed.admin import seed_admin
         from app.seed.habits import seed_habits
         from app.seed.market_items import seed_market
         from app.seed.progress import seed_progress
@@ -17,6 +18,7 @@ async def _run() -> None:
             await seed_habits(session)
             await seed_market(session)
             await seed_progress(session)
+            await seed_admin(session)
     finally:
         await engine.dispose()
 

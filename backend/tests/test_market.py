@@ -41,6 +41,21 @@ async def test_register_equips_free_defaults(client: httpx.AsyncClient) -> None:
     assert {row["code"] for row in body["items"]} >= {"theme_dark_gold", "streak_flame"}
 
 
+async def test_unlimited_coins_are_not_spent(client: httpx.AsyncClient) -> None:
+    await register(client, "uid-admin", "yonetici")
+    async with SessionLocal() as db:
+        user = await db.scalar(select(User).where(User.username == "yonetici"))
+        assert user is not None
+        user.unlimited_coins = True
+        user.coins = 999_999_999
+        await db.commit()
+    item = await _item(client, "uid-admin", "frame_silver")
+    bought = await client.post(f"/market/items/{item['id']}/purchase", headers=auth("uid-admin"))
+    assert bought.status_code == 201
+    assert bought.json()["coins"] == 999_999_999
+    assert bought.json()["item"]["owned"] is True
+
+
 async def test_purchase_rejects_insufficient_coins_and_records_the_ledger(client: httpx.AsyncClient) -> None:
     await register(client, "uid-m", "pazarci")
     item = await _item(client, "uid-m", "frame_silver")

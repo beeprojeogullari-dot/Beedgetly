@@ -40,6 +40,25 @@ def verify_id_token(token: str) -> dict | None:
         return None
 
 
+def has_admin_credentials() -> bool:
+    init_firebase()
+    return _admin_credentials
+
+
+def ensure_email_user(email: str, password: str) -> str:
+    """Create the email user, or reset the password when the account already exists."""
+    app = init_firebase()
+    if app is None or not _admin_credentials:
+        raise RuntimeError("Firebase admin credentials are not configured")
+    try:
+        user = auth.get_user_by_email(email, app=app)
+    except auth.UserNotFoundError:
+        created = auth.create_user(email=email, password=password, email_verified=True, app=app)
+        return created.uid
+    auth.update_user(user.uid, password=password, email_verified=True, app=app)
+    return user.uid
+
+
 def delete_firebase_user(uid: str) -> None:
     app = init_firebase()
     if app is None or not _admin_credentials:

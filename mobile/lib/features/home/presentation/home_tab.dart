@@ -386,7 +386,7 @@ class _Amount extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               value.format(),
-              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w600, fontSize: 20),
+              style: text.titleLarge?.copyWith(color: tone, fontWeight: FontWeight.w600, fontSize: 20),
             ),
             if (change != null) ...[
               const SizedBox(height: 4),

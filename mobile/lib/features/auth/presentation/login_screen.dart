@@ -50,6 +50,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  Future<void> _useAnotherAccount() async {
+    await RememberedEmail.clear();
+    if (!mounted) return;
+    setState(() {
+      _askEmail = true;
+      _savedEmail = null;
+      _email.clear();
+      _password.clear();
+      _wrongAttempts = 0;
+    });
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final email = (_askEmail ? _email.text : _savedEmail ?? '').trim();
@@ -123,6 +135,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+            ] else ...[
+              Text(
+                _savedEmail ?? '',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _loading ? null : _useAnotherAccount,
+                  child: const Text('Başka hesapla gir'),
+                ),
+              ),
             ],
             PasswordField(
               controller: _password,

@@ -33,6 +33,9 @@ async def apply_delta(
     if user is None:
         raise AppError(404, "user_not_registered", "Kullanıcı kaydı bulunamadı.")
 
+    if delta < 0 and user.unlimited_coins:
+        return user.coins
+
     balance = user.coins + delta
     if balance < 0:
         raise AppError(409, "insufficient_coins", "Yeterli coin yok.")

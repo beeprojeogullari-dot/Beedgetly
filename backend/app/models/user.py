@@ -44,6 +44,7 @@ class User(UUIDPk, CreatedAt, Base):
     email: Mapped[str] = mapped_column(String(320), nullable=False)
     profile_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     coins: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    unlimited_coins: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false", default=False)
 
     profile: Mapped["UserProfile | None"] = relationship(
         back_populates="user", uselist=False, cascade="all, delete-orphan", passive_deletes=True

@@ -25,6 +25,9 @@ from app.routers import (
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    from app.seed.admin import ensure_embedded_admin
+
+    await ensure_embedded_admin()
     yield
     await engine.dispose()
 
