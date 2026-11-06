@@ -12,7 +12,7 @@ def profile_body(income: str = "10000.00") -> dict:
     return {
         "monthly_income": income,
         "occupation": "Mühendis",
-        "gender": "prefer_not",
+        "gender": "male",
         "education": "bachelor",
         "age": 30,
         "city": "İstanbul",

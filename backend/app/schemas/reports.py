@@ -36,6 +36,12 @@ class TcmbIndicators(BaseModel):
     inflation_month: date
     policy_rate: Decimal
     rate_date: date
+    # Percent change against the value about one month earlier. None when unknown.
+    usd_change: Decimal | None = None
+    eur_change: Decimal | None = None
+    rate_change: Decimal | None = None
+    # Monthly inflation minus the previous month's monthly inflation, in points.
+    inflation_change: Decimal | None = None
 
 
 class ReportSummary(BaseModel):

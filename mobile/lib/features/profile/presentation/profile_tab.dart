@@ -4,12 +4,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_state.dart';
 import '../../../core/widgets/auth_scaffold.dart';
 import '../../../core/widgets/coin_amount.dart';
 import '../../market/data/market_api.dart';
 import '../../market/data/market_models.dart';
 import '../../market/presentation/market_style.dart';
 import '../../auth/data/session_controller.dart';
+import '../../auth/presentation/username_field.dart';
 
 class ProfileTab extends ConsumerWidget {
   const ProfileTab({super.key});
@@ -54,7 +56,7 @@ class ProfileTab extends ConsumerWidget {
       listenable: session,
       builder: (context, _) {
         final me = session.me;
-        if (me == null) return const Center(child: CircularProgressIndicator());
+        if (me == null) return const AppLoading();
         return ListView(
           padding: const EdgeInsets.all(24),
           children: [
@@ -187,7 +189,7 @@ class _ConfirmDeleteDialogState extends State<_ConfirmDeleteDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final matches = _controller.text.trim().toLowerCase() == widget.username;
+    final matches = normalizeUsername(_controller.text) == widget.username;
     return AlertDialog(
       title: const Text('Son onay'),
       content: Column(

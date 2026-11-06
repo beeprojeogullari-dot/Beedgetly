@@ -46,7 +46,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       await ref.read(sessionProvider).signUp(
             email: _email.text,
             password: _password.text,
-            username: _username.text.trim().toLowerCase(),
+            username: normalizeUsername(_username.text),
           );
     } on FirebaseAuthException catch (e) {
       if (mounted) showMessage(context, firebaseErrorMessage(e));

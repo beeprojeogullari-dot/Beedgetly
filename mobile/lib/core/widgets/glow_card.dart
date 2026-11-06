@@ -19,6 +19,7 @@ class GlowCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.surface,
         borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: context.colors.primary.withValues(alpha: 0.55)),
       ),
       child: child,
     );

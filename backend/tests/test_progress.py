@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import httpx
 
+from app.core.time import today_local
 from app.services.advice.engine import Snapshot, render
 from app.services.advice.guardrails import find_forbidden
 from app.services.advice.templates import scanned_texts
@@ -84,7 +85,8 @@ async def test_milestone_order_coins_and_locked_advice(client: httpx.AsyncClient
     headers = await register(client, "uid-ms", "yol")
     food = await category_id(client, headers, "expense", "Yemek")
     salary = await category_id(client, headers, "income", "Maaş")
-    today = date(2026, 10, 2)
+    # An open month keeps the "positive month" achievement out of the coin math.
+    today = today_local()
     assert (await client.post("/transactions", json=tx_body(salary, "1000.00", today, kind="income"), headers=headers)).status_code == 201
     assert (await client.post("/transactions", json=tx_body(food, "1500.00", today), headers=headers)).status_code == 201
 

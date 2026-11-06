@@ -6,6 +6,7 @@ import '../../features/auth/presentation/claim_username_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
+import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/fixed_expenses/data/fixed_expense_models.dart';
 import '../../features/fixed_expenses/presentation/fixed_expense_form_screen.dart';
 import '../../features/fixed_expenses/presentation/fixed_expenses_screen.dart';
@@ -27,7 +28,7 @@ import '../../features/transactions/presentation/transaction_form_screen.dart';
 
 const _authRoutes = {'/login', '/register'};
 
-String? sessionRedirect(SessionStatus status, String location) {
+String? sessionRedirect(SessionStatus status, String location, {bool pendingWelcome = false}) {
   String? only(String target) => location == target ? null : target;
 
   return switch (status) {
@@ -35,7 +36,8 @@ String? sessionRedirect(SessionStatus status, String location) {
     SessionStatus.signedOut => _authRoutes.contains(location) ? null : '/login',
     SessionStatus.needsUsername => only('/claim-username'),
     SessionStatus.needsProfile => only('/profile-setup'),
-    SessionStatus.ready => const {'/splash', '/login', '/register', '/claim-username', '/profile-setup'}
+    SessionStatus.ready when pendingWelcome => only('/welcome'),
+    SessionStatus.ready => const {'/splash', '/login', '/register', '/claim-username', '/profile-setup', '/welcome'}
             .contains(location)
         ? '/'
         : null,
@@ -48,13 +50,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: '/splash',
     refreshListenable: session,
-    redirect: (context, state) => sessionRedirect(session.status, state.matchedLocation),
+    redirect: (context, state) =>
+        sessionRedirect(session.status, state.matchedLocation, pendingWelcome: session.pendingWelcome),
     routes: [
       GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/register', builder: (context, state) => const RegisterScreen()),
       GoRoute(path: '/claim-username', builder: (context, state) => const ClaimUsernameScreen()),
       GoRoute(path: '/profile-setup', builder: (context, state) => const ProfileSetupScreen()),
+      GoRoute(path: '/welcome', builder: (context, state) => const WelcomeScreen()),
       GoRoute(
         path: '/',
         builder: (context, state) => const HomeShell(),

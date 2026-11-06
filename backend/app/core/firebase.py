@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import firebase_admin
+import httpx
 from firebase_admin import auth, credentials
 from google.auth.credentials import AnonymousCredentials
 
@@ -57,6 +58,30 @@ def ensure_email_user(email: str, password: str) -> str:
         return created.uid
     auth.update_user(user.uid, password=password, email_verified=True, app=app)
     return user.uid
+
+
+def email_user_uid(email: str, password: str) -> str:
+    """Resolve the uid of an email/password account, creating it when missing.
+
+    Uses the public client API, so it works without a service account. An existing
+    account with a different password cannot be reset this way.
+    """
+    if has_admin_credentials():
+        return ensure_email_user(email, password)
+    key = settings.firebase_web_api_key.strip()
+    if not key:
+        raise RuntimeError("Firebase web API key is not configured")
+    body = {"email": email, "password": password, "returnSecureToken": True}
+    base = "https://identitytoolkit.googleapis.com/v1/accounts"
+    with httpx.Client(timeout=20) as client:
+        signed_in = client.post(f"{base}:signInWithPassword", params={"key": key}, json=body)
+        if signed_in.status_code == 200:
+            return signed_in.json()["localId"]
+        signed_up = client.post(f"{base}:signUp", params={"key": key}, json=body)
+        if signed_up.status_code == 200:
+            return signed_up.json()["localId"]
+        reason = signed_up.json().get("error", {}).get("message", signed_up.status_code)
+        raise RuntimeError(f"Firebase account could not be resolved: {reason}")
 
 
 def delete_firebase_user(uid: str) -> None:

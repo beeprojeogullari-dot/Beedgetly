@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost,http://127.0.0.1"
     firebase_credentials_path: str = "./firebase-service-account.json"
     firebase_project_id: str = "beedgetly"
+    firebase_web_api_key: str = "AIzaSyCF1gVBlFIGPbpANKIhBRpj1iAV8LfYLDQ"
     tz: str = "Europe/Istanbul"
     tcmb_evds_key: str = ""
 

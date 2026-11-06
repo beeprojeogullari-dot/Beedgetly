@@ -15,6 +15,8 @@ _EUR = "TP.DK.EUR.S.YTL"
 _INFLATION = "TP.TUKFIY2025.GENEL"
 _RATE = "TP.APIFON4"
 _CACHE_TTL = timedelta(hours=6)
+_MONTH = timedelta(days=30)
+_DAILY_WINDOW = timedelta(days=45)
 _UNAVAILABLE = "TCMB verisi şu an alınamadı."
 
 _cache_value: TcmbIndicators | None = None
@@ -86,7 +88,22 @@ def _months_ago(today: date, months: int) -> date:
     return _shift_month(date(today.year, today.month, 1), -months)
 
 
-def _inflation(points: list[tuple[date, Decimal]], today: date) -> tuple[Decimal, date]:
+def _percent(value: Decimal, base: Decimal) -> Decimal:
+    return ((value - base) / base * Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _month_change(points: list[tuple[date, Decimal]]) -> Decimal | None:
+    """Percent change of the latest point against the latest one at least 30 days older."""
+    if not points:
+        return None
+    latest_day, latest = points[-1]
+    earlier = [value for day, value in points if day <= latest_day - _MONTH]
+    if not earlier or earlier[-1] == 0:
+        return None
+    return _percent(latest, earlier[-1])
+
+
+def _inflation(points: list[tuple[date, Decimal]], today: date) -> tuple[Decimal, date, Decimal | None]:
     by_month = {date(day.year, day.month, 1): value for day, value in points}
     current = date(today.year, today.month, 1)
     months = sorted(month for month in by_month if month < current)
@@ -95,13 +112,19 @@ def _inflation(points: list[tuple[date, Decimal]], today: date) -> tuple[Decimal
     previous = _shift_month(current, -1)
     before = _shift_month(previous, -1)
     if previous in by_month and before in by_month and by_month[before] != 0:
-        target, prior = previous, before
+        target = previous
     else:
-        target, prior = months[-1], months[-2]
+        target = months[-1]
+    prior = _shift_month(target, -1)
+    if prior not in by_month:
+        prior = months[months.index(target) - 1]
     if by_month[prior] == 0:
         raise ValueError("inflation")
-    change = (by_month[target] - by_month[prior]) / by_month[prior] * Decimal(100)
-    return change.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), target
+    change = _percent(by_month[target], by_month[prior])
+    older = _shift_month(prior, -1)
+    if older in by_month and by_month[older] != 0:
+        return change, target, change - _percent(by_month[prior], by_month[older])
+    return change, target, None
 
 
 def build_indicators(
@@ -111,13 +134,22 @@ def build_indicators(
     today: date,
 ) -> TcmbIndicators:
     try:
-        usd_day, usd = _latest(_points(fx_payload, _USD))
-        eur_day, eur = _latest(_points(fx_payload, _EUR))
-        inflation, inflation_month = _inflation(_points(inflation_payload, _INFLATION), today)
-        rate_day, rate = _latest(_points(rate_payload, _RATE))
+        usd_points = _points(fx_payload, _USD)
+        eur_points = _points(fx_payload, _EUR)
+        rate_points = _points(rate_payload, _RATE)
+        usd_day, usd = _latest(usd_points)
+        eur_day, eur = _latest(eur_points)
+        inflation, inflation_month, inflation_change = _inflation(
+            _points(inflation_payload, _INFLATION), today
+        )
+        rate_day, rate = _latest(rate_points)
     except (ArithmeticError, ValueError, KeyError) as exc:
         raise AppError(502, "tcmb_unavailable", _UNAVAILABLE) from exc
     return TcmbIndicators(
+        usd_change=_month_change(usd_points),
+        eur_change=_month_change(eur_points),
+        rate_change=_month_change(rate_points),
+        inflation_change=inflation_change,
         usd=usd.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
         eur=eur.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
         fx_date=max(usd_day, eur_day),
@@ -160,9 +192,9 @@ async def current_indicators() -> TcmbIndicators:
         try:
             async with httpx.AsyncClient() as client:
                 fx, inflation, rate = await asyncio.gather(
-                    _get(client, key, f"{_USD}-{_EUR}", today - timedelta(days=21), today),
+                    _get(client, key, f"{_USD}-{_EUR}", today - _DAILY_WINDOW, today),
                     _get(client, key, _INFLATION, _months_ago(today, 14), today, frequency=5),
-                    _get(client, key, _RATE, today - timedelta(days=21), today),
+                    _get(client, key, _RATE, today - _DAILY_WINDOW, today),
                 )
         except (httpx.HTTPError, ValueError) as exc:
             raise AppError(502, "tcmb_unavailable", _UNAVAILABLE) from exc

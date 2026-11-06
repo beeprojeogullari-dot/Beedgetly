@@ -7,6 +7,9 @@ class AppTheme {
   static const double radius = 16;
   static const double minTapTarget = 48;
 
+  /// System fonts that cover ç ğ ı ö ş ü and symbols such as @ if a Google font misses a glyph.
+  static const fontFallback = ['Roboto', 'Noto Sans', 'sans-serif'];
+
   static ThemeData material(AppColors colors) {
     final base = ThemeData(
       useMaterial3: true,
@@ -26,7 +29,11 @@ class AppTheme {
           headlineSmall: serif(body.headlineSmall),
           titleLarge: serif(body.titleLarge),
         )
-        .apply(bodyColor: colors.textPrimary, displayColor: colors.textPrimary);
+        .apply(
+          bodyColor: colors.textPrimary,
+          displayColor: colors.textPrimary,
+          fontFamilyFallback: fontFallback,
+        );
 
     final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
     OutlineInputBorder outline(Color color) => OutlineInputBorder(
@@ -62,9 +69,9 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: colors.surface,
-        labelStyle: TextStyle(color: colors.textMuted),
-        hintStyle: TextStyle(color: colors.textMuted),
-        helperStyle: TextStyle(color: colors.textMuted),
+        labelStyle: TextStyle(color: colors.textMuted, fontFamilyFallback: fontFallback),
+        hintStyle: TextStyle(color: colors.textMuted, fontFamilyFallback: fontFallback),
+        helperStyle: TextStyle(color: colors.textMuted, fontFamilyFallback: fontFallback),
         border: outline(colors.border),
         enabledBorder: outline(colors.border),
         focusedBorder: outline(colors.primary),

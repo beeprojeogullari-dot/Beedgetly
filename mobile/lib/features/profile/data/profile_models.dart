@@ -26,8 +26,7 @@ class Me {
 
 enum Gender {
   female('female', 'Kadın'),
-  male('male', 'Erkek'),
-  preferNot('prefer_not', 'Belirtmek istemiyorum');
+  male('male', 'Erkek');
 
   const Gender(this.api, this.label);
   final String api;

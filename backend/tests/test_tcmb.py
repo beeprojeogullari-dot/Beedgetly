@@ -13,6 +13,7 @@ from tests.test_transactions import register
 def _payloads() -> tuple[dict, dict, dict]:
     fx = {
         "items": [
+            {"Tarih": "20-09-2026", "TP_DK_USD_S_YTL": "40.0000", "TP_DK_EUR_S_YTL": "48.0000"},
             {"Tarih": "22-10-2026", "TP_DK_USD_S_YTL": "41.1000", "TP_DK_EUR_S_YTL": "47.2000"},
             {"Tarih": "23-10-2026", "TP_DK_USD_S_YTL": None, "TP_DK_EUR_S_YTL": "null"},
             {"Tarih": "24-10-2026", "TP_DK_USD_S_YTL": "41.2500", "TP_DK_EUR_S_YTL": "47.8000"},
@@ -20,6 +21,7 @@ def _payloads() -> tuple[dict, dict, dict]:
     }
     inflation = {
         "items": [
+            {"Tarih": "2026-7", "TP_TUKFIY2025_GENEL": "108.00"},
             {"Tarih": "2026-8", "TP_TUKFIY2025_GENEL": "110.00"},
             {"Tarih": "2026-9", "TP_TUKFIY2025_GENEL": "112.75"},
             {"Tarih": "2026-10", "TP_TUKFIY2025_GENEL": "999"},
@@ -27,6 +29,7 @@ def _payloads() -> tuple[dict, dict, dict]:
     }
     rate = {
         "items": [
+            {"Tarih": "15-09-2026", "TP_APIFON4": "40"},
             {"Tarih": "22-10-2026", "TP_APIFON4": "37.5"},
             {"Tarih": "23-10-2026", "TP_APIFON4": "36"},
         ]
@@ -44,6 +47,32 @@ def test_indicators_use_latest_fx_previous_month_inflation_and_current_rate() ->
     assert snapshot.inflation_month == date(2026, 9, 1)
     assert snapshot.policy_rate == Decimal("36.00")
     assert snapshot.rate_date == date(2026, 10, 23)
+
+
+def test_indicators_report_monthly_changes() -> None:
+    fx, inflation, rate = _payloads()
+    snapshot = build_indicators(fx, inflation, rate, date(2026, 10, 24))
+    assert snapshot.usd_change == Decimal("3.13")
+    assert snapshot.eur_change == Decimal("-0.42")
+    assert snapshot.rate_change == Decimal("-10.00")
+    # September 2.50 against August 1.85.
+    assert snapshot.inflation_change == Decimal("0.65")
+
+
+def test_changes_are_empty_without_a_month_of_history() -> None:
+    fx = {"items": [{"Tarih": "24-10-2026", "TP_DK_USD_S_YTL": "41.25", "TP_DK_EUR_S_YTL": "47.8"}]}
+    rate = {"items": [{"Tarih": "10-10-2026", "TP_APIFON4": "36"}, {"Tarih": "23-10-2026", "TP_APIFON4": "36"}]}
+    inflation = {
+        "items": [
+            {"Tarih": "2026-8", "TP_TUKFIY2025_GENEL": "110"},
+            {"Tarih": "2026-9", "TP_TUKFIY2025_GENEL": "112.75"},
+        ]
+    }
+    snapshot = build_indicators(fx, inflation, rate, date(2026, 10, 24))
+    assert snapshot.usd_change is None
+    assert snapshot.eur_change is None
+    assert snapshot.rate_change is None
+    assert snapshot.inflation_change is None
 
 
 def test_inflation_falls_back_to_the_latest_published_month() -> None:
@@ -100,3 +129,6 @@ async def test_indicators_route_returns_the_snapshot(client: httpx.AsyncClient, 
     assert body["inflation_month"] == "2026-09-01"
     assert body["policy_rate"] == "36.00"
     assert body["rate_date"] == "2026-10-23"
+    assert body["usd_change"] == "3.13"
+    assert body["rate_change"] == "-10.00"
+    assert body["inflation_change"] == "0.65"

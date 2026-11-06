@@ -140,6 +140,10 @@ class MarketSnapshot {
     required this.inflationMonth,
     required this.policyRate,
     required this.rateDate,
+    this.usdChange,
+    this.eurChange,
+    this.inflationChange,
+    this.rateChange,
   });
 
   final double usd;
@@ -150,6 +154,16 @@ class MarketSnapshot {
   final double policyRate;
   final DateTime rateDate;
 
+  /// Percent change against about one month earlier.
+  final double? usdChange;
+  final double? eurChange;
+  final double? rateChange;
+
+  /// Monthly inflation minus the previous month's monthly inflation.
+  final double? inflationChange;
+
+  static double? _optional(Object? value) => value == null ? null : double.parse(value.toString());
+
   factory MarketSnapshot.fromJson(Map<String, dynamic> json) => MarketSnapshot(
         usd: double.parse(json['usd'].toString()),
         eur: double.parse(json['eur'].toString()),
@@ -158,5 +172,9 @@ class MarketSnapshot {
         inflationMonth: parseIsoDate(json['inflation_month'] as String),
         policyRate: double.parse(json['policy_rate'].toString()),
         rateDate: parseIsoDate(json['rate_date'] as String),
+        usdChange: _optional(json['usd_change']),
+        eurChange: _optional(json['eur_change']),
+        inflationChange: _optional(json['inflation_change']),
+        rateChange: _optional(json['rate_change']),
       );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/beedgetly_loader.dart';
 import '../data/session_controller.dart';
 
 class SplashScreen extends ConsumerWidget {
@@ -28,7 +29,7 @@ class SplashScreen extends ConsumerWidget {
               action: FilledButton(onPressed: session.refresh, child: const Text('Tekrar dene')),
               secondary: TextButton(onPressed: session.signOut, child: const Text('Çıkış yap')),
             ),
-          _ => const CircularProgressIndicator(),
+          _ => Semantics(label: 'Yükleniyor', child: const BeedgetlyLoader()),
         };
 
         return Scaffold(

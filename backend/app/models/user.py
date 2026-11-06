@@ -23,7 +23,6 @@ from app.models.base import Base, CreatedAt, UUIDPk
 class Gender(str, enum.Enum):
     female = "female"
     male = "male"
-    prefer_not = "prefer_not"
 
 
 class Education(str, enum.Enum):

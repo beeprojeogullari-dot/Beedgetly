@@ -7,11 +7,13 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.core.cities import CITY_SET
 from app.models import Education, Gender
 
-USERNAME_RE = re.compile(r"^[a-z0-9_.]{3,20}$")
+USERNAME_RE = re.compile(r"^[a-zçğıöşü0-9_.]{3,20}$")
 
 
 def normalize_username(value: str) -> str:
-    return value.strip().lower()
+    """Trim, drop a leading @, and lowercase. İ maps to i without a combining dot."""
+    value = value.strip().removeprefix("@")
+    return value.replace("İ", "i").lower()
 
 
 def is_valid_username(value: str) -> bool:
@@ -32,7 +34,7 @@ class RegisterIn(BaseModel):
     def _username(cls, value: str) -> str:
         value = normalize_username(value)
         if not is_valid_username(value):
-            raise ValueError("Kullanıcı adı 3-20 karakter olmalı; yalnızca a-z, 0-9, _ ve . içerebilir.")
+            raise ValueError("Kullanıcı adı 3-20 karakter olmalı; harf, rakam, _ ve . içerebilir.")
         return value
 
 

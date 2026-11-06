@@ -7,14 +7,21 @@ import '../../../core/api/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../profile/data/account_api.dart';
 
-final _usernamePattern = RegExp(r'^[a-z0-9_.]{3,20}$');
+final _usernamePattern = RegExp(r'^[a-zçğıöşü0-9_.]{3,20}$');
+
+/// Trims, drops a leading @, and lowercases. İ maps to i without a combining dot.
+String normalizeUsername(String? value) {
+  var v = (value ?? '').trim();
+  if (v.startsWith('@')) v = v.substring(1);
+  return v.replaceAll('İ', 'i').toLowerCase();
+}
 
 String? validateUsername(String? value) {
-  final v = (value ?? '').trim().toLowerCase();
+  final v = normalizeUsername(value);
   if (v.isEmpty) return 'Kullanıcı adı gerekli.';
   if (v.length < 3 || v.length > 20) return 'Kullanıcı adı 3-20 karakter olmalı.';
   if (!_usernamePattern.hasMatch(v)) {
-    return 'Yalnızca a-z, 0-9, alt çizgi (_) ve nokta (.) kullanılabilir.';
+    return 'Harf, rakam, alt çizgi (_) ve nokta (.) kullanılabilir.';
   }
   return null;
 }
@@ -45,7 +52,7 @@ class _UsernameFieldState extends ConsumerState<UsernameField> {
 
   void _onChanged(String value) {
     _debounce?.cancel();
-    final username = value.trim().toLowerCase();
+    final username = normalizeUsername(value);
     if (validateUsername(username) != null) {
       _setCheck(UsernameCheck.idle);
       return;
@@ -78,13 +85,14 @@ class _UsernameFieldState extends ConsumerState<UsernameField> {
       UsernameCheck.available => ('Bu kullanıcı adı müsait.', colors.income, Icons.check_circle),
       UsernameCheck.taken => ('Bu kullanıcı adı alınmış.', colors.expense, Icons.cancel),
       UsernameCheck.failed => ('Müsaitlik kontrol edilemedi.', colors.warning, Icons.wifi_off),
-      UsernameCheck.idle => ('3-20 karakter: a-z, 0-9, _ ve .', colors.textMuted, null),
+      UsernameCheck.idle => ('3-20 karakter: harf, rakam, _ ve .', colors.textMuted, null),
     };
 
     return TextFormField(
       controller: widget.controller,
       autocorrect: false,
       enableSuggestions: false,
+      keyboardType: TextInputType.text,
       textInputAction: TextInputAction.next,
       autovalidateMode: AutovalidateMode.onUserInteraction,
       onChanged: _onChanged,

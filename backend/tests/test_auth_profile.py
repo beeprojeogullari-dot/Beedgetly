@@ -6,7 +6,7 @@ from tests.conftest import auth
 PROFILE = {
     "monthly_income": "45000.00",
     "occupation": "Yazılım Geliştirici",
-    "gender": "prefer_not",
+    "gender": "female",
     "education": "bachelor",
     "title": None,
     "age": 29,
@@ -61,7 +61,17 @@ async def test_username_is_unique_case_insensitive(client: httpx.AsyncClient) ->
     assert response.json()["code"] == "username_taken"
 
 
-@pytest.mark.parametrize("username", ["ab", "a" * 21, "has space", "çiğdem", "dash-name", "emoji😀"])
+@pytest.mark.parametrize(
+    ("raw", "stored"),
+    [("çiğdem", "çiğdem"), ("@Çiğdem.42", "çiğdem.42"), ("ışık_ÖZ", "ışık_öz"), ("İLKER", "ilker")],
+)
+async def test_turkish_usernames_are_accepted(client: httpx.AsyncClient, raw: str, stored: str) -> None:
+    response = await register(client, "uid-1", raw)
+    assert response.status_code == 201, response.text
+    assert response.json()["username"] == stored
+
+
+@pytest.mark.parametrize("username", ["ab", "a" * 21, "has space", "@@abc", "dash-name", "emoji😀", "ñandu"])
 async def test_invalid_usernames_are_rejected(client: httpx.AsyncClient, username: str) -> None:
     response = await register(client, "uid-1", username)
     assert response.status_code == 422
@@ -112,7 +122,7 @@ async def test_profile_completion_and_edit(client: httpx.AsyncClient) -> None:
 
 @pytest.mark.parametrize(
     "override",
-    [{"age": 12}, {"age": 101}, {"city": "Atlantis"}, {"gender": "other"}, {"education": "phd"}, {"monthly_income": "-1"}],
+    [{"age": 12}, {"age": 101}, {"city": "Atlantis"}, {"gender": "other"}, {"gender": "prefer_not"}, {"education": "phd"}, {"monthly_income": "-1"}],
 )
 async def test_profile_validation(client: httpx.AsyncClient, override: dict) -> None:
     await register(client, "uid-1", "kaan")

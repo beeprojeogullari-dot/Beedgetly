@@ -29,7 +29,7 @@ class _ClaimUsernameScreenState extends ConsumerState<ClaimUsernameScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
-      await ref.read(sessionProvider).claimUsername(_username.text.trim().toLowerCase());
+      await ref.read(sessionProvider).claimUsername(normalizeUsername(_username.text));
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message);
     } finally {

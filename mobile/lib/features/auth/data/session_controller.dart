@@ -38,6 +38,16 @@ class SessionController extends ChangeNotifier {
   String? _error;
   String? get error => _error;
 
+  /// True after a sign-in or sign-up until the welcome animation has played.
+  bool _pendingWelcome = false;
+  bool get pendingWelcome => _pendingWelcome;
+
+  void finishWelcome() {
+    if (!_pendingWelcome) return;
+    _pendingWelcome = false;
+    notifyListeners();
+  }
+
   FirebaseAuth get _firebase => _auth!;
 
   void _set(SessionStatus status, {Me? me, String? error}) {
@@ -84,7 +94,14 @@ class SessionController extends ChangeNotifier {
 
   Future<void> signIn(String email, String password) async {
     final address = email.trim();
-    await _firebase.signInWithEmailAndPassword(email: address, password: password);
+    // Set before Firebase fires authStateChanges, which may reach ready first.
+    _pendingWelcome = true;
+    try {
+      await _firebase.signInWithEmailAndPassword(email: address, password: password);
+    } catch (_) {
+      _pendingWelcome = false;
+      rethrow;
+    }
     await RememberedEmail.save(address);
   }
 
@@ -96,6 +113,7 @@ class SessionController extends ChangeNotifier {
     required String username,
   }) async {
     _signingUp = true;
+    _pendingWelcome = true;
     try {
       final cred = await _firebase.createUserWithEmailAndPassword(
         email: email.trim(),
@@ -110,6 +128,9 @@ class SessionController extends ChangeNotifier {
         _set(SessionStatus.signedOut);
         rethrow;
       }
+    } catch (_) {
+      _pendingWelcome = false;
+      rethrow;
     } finally {
       _signingUp = false;
     }
@@ -149,6 +170,7 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    _pendingWelcome = false;
     await _firebase.signOut();
   }
 

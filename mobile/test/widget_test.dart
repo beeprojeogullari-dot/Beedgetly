@@ -3,7 +3,10 @@ import 'package:beedgetly/core/theme/app_colors.dart';
 import 'package:beedgetly/core/utils/dates.dart';
 import 'package:beedgetly/core/utils/money.dart';
 import 'package:beedgetly/features/auth/data/session_controller.dart';
+import 'package:beedgetly/core/widgets/beedgetly_loader.dart';
 import 'package:beedgetly/features/auth/presentation/username_field.dart';
+import 'package:beedgetly/features/auth/presentation/welcome_screen.dart';
+import 'package:beedgetly/features/profile/data/account_api.dart';
 import 'package:beedgetly/features/home/data/daily_series.dart';
 import 'package:beedgetly/features/home/presentation/home_shell.dart';
 import 'package:beedgetly/features/market/data/market_api.dart';
@@ -69,8 +72,12 @@ void main() {
     expect(validateUsername('Ayse.K'), isNull);
     expect(validateUsername('ab'), isNotNull);
     expect(validateUsername('a' * 21), isNotNull);
-    expect(validateUsername('çiğdem'), isNotNull);
+    expect(validateUsername('çiğdem'), isNull);
+    expect(validateUsername('@Şükrü.Öz'), isNull);
+    expect(normalizeUsername('@ışık_İlker'), 'ışık_ilker');
+    expect(normalizeUsername('ALI_42'), 'ali_42');
     expect(validateUsername('has space'), isNotNull);
+    expect(validateUsername('dash-name'), isNotNull);
   });
 
   group('router guard', () {
@@ -97,6 +104,33 @@ void main() {
     test('unfinished registration goes to username claim', () {
       expect(sessionRedirect(SessionStatus.needsUsername, '/'), '/claim-username');
     });
+
+    test('sign-in plays the welcome animation before home', () {
+      expect(sessionRedirect(SessionStatus.ready, '/login', pendingWelcome: true), '/welcome');
+      expect(sessionRedirect(SessionStatus.ready, '/profile-setup', pendingWelcome: true), '/welcome');
+      expect(sessionRedirect(SessionStatus.ready, '/welcome', pendingWelcome: true), isNull);
+      expect(sessionRedirect(SessionStatus.ready, '/welcome'), '/');
+      expect(sessionRedirect(SessionStatus.needsProfile, '/', pendingWelcome: true), '/profile-setup');
+    });
+  });
+
+  testWidgets('welcome screen finishes after one animation loop', (tester) async {
+    final session = _WelcomeSession();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sessionProvider.overrideWithValue(session)],
+        child: MaterialApp(
+          theme: ThemeData(brightness: Brightness.dark, extensions: const [AppColors.darkGold]),
+          home: const WelcomeScreen(),
+        ),
+      ),
+    );
+    expect(find.byType(BeedgetlyLoader), findsOneWidget);
+    await tester.pump(WelcomeScreen.duration - const Duration(milliseconds: 100));
+    expect(session.finished, 0);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(session.finished, 1);
+    await tester.pumpWidget(const SizedBox());
   });
 
   test('daily series keeps a bucket for every day in the range', () {
@@ -221,6 +255,7 @@ void main() {
   });
 
   testWidgets('home shell renders four tabs and the add button', (tester) async {
+    final semantics = tester.ensureSemantics();
     await initializeDateFormatting('tr');
     await tester.pumpWidget(
       ProviderScope(
@@ -255,6 +290,12 @@ void main() {
     expect(find.text('Euro'), findsOneWidget);
     expect(find.text('Enflasyon'), findsOneWidget);
     expect(find.text('Faiz'), findsOneWidget);
+    expect(find.text('%3,13'), findsOneWidget);
+    expect(find.text('%0,42'), findsOneWidget);
+    expect(find.text('%0,65'), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_upward_rounded), findsNWidgets(2));
+    expect(find.byIcon(Icons.arrow_downward_rounded), findsOneWidget);
+    expect(find.bySemanticsLabel('Aylık değişim yok'), findsOneWidget);
     await tester.drag(
       find.descendant(of: find.byType(ReportsTab), matching: find.byType(ListView)),
       const Offset(0, -700),
@@ -263,7 +304,24 @@ void main() {
     expect(find.text('Bu dönemde işlem yok.'), findsOneWidget);
     expect(find.text('Tasarruf oranı'), findsOneWidget);
     expect(find.text('Net Bakiye'), findsOneWidget);
+    await tester.drag(
+      find.descendant(of: find.byType(ReportsTab), matching: find.byType(ListView)),
+      const Offset(0, -1500),
+    );
+    await tester.pump();
+    expect(find.text('Haberler'), findsOneWidget);
+    expect(find.bySemanticsLabel('5. haber yeri'), findsOneWidget);
+    semantics.dispose();
   });
+}
+
+class _WelcomeSession extends SessionController {
+  _WelcomeSession() : super(auth: null, api: AccountApi(Dio()));
+
+  int finished = 0;
+
+  @override
+  void finishWelcome() => finished++;
 }
 
 class _EmptyReports extends ReportApi {
@@ -298,6 +356,9 @@ class _EmptyReports extends ReportApi {
       inflationMonth: DateTime(2026, 9),
       policyRate: 36,
       rateDate: DateTime(2026, 10, 23),
+      usdChange: 3.13,
+      eurChange: -0.42,
+      inflationChange: 0.65,
     );
   }
 }

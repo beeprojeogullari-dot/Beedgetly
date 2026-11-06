@@ -1,9 +1,10 @@
 """Embedded admin. Idempotent: safe on every API start."""
 
+import asyncio
 import logging
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import firebase
@@ -21,12 +22,11 @@ ADMIN_COINS = 999_999_999
 
 
 async def seed_admin(session: AsyncSession) -> None:
-    if settings.app_env == "test" or not firebase.has_admin_credentials():
+    if settings.app_env == "test":
         return
-    uid = firebase.ensure_email_user(ADMIN_EMAIL, ADMIN_PASSWORD)
+    uid = await asyncio.to_thread(firebase.email_user_uid, ADMIN_EMAIL, ADMIN_PASSWORD)
+    # Lookup by uid only: other accounts may share the admin e-mail address.
     user = await session.scalar(select(User).where(User.firebase_uid == uid))
-    if user is None:
-        user = await session.scalar(select(User).where(func.lower(User.email) == ADMIN_EMAIL.lower()))
     if user is None:
         username = await _free_username(session)
         user = User(
@@ -40,8 +40,6 @@ async def seed_admin(session: AsyncSession) -> None:
         session.add(user)
         await session.flush()
     else:
-        user.firebase_uid = uid
-        user.email = ADMIN_EMAIL
         user.profile_completed = True
         user.unlimited_coins = True
         if user.coins < ADMIN_COINS:
@@ -49,21 +47,24 @@ async def seed_admin(session: AsyncSession) -> None:
 
     if await session.get(Streak, user.id) is None:
         session.add(Streak(user_id=user.id, current_streak=0, longest_streak=0, completed_cycles=0))
-    if await session.get(UserProfile, user.id) is None:
+    profile = await session.get(UserProfile, user.id)
+    if profile is None:
         session.add(
             UserProfile(
                 user_id=user.id,
                 monthly_income=Decimal("0"),
                 occupation="Yönetici",
-                gender=Gender.prefer_not,
+                gender=Gender.male,
                 education=Education.bachelor,
                 age=22,
                 city="Edirne",
             )
         )
+    else:
+        profile.gender = Gender.male
     await grant_starter_items(session, user.id)
     await session.commit()
-    log.info("embedded admin ready: %s", ADMIN_EMAIL)
+    log.warning("Gömülü admin hazır: %s (@%s, uid %s)", ADMIN_EMAIL, user.username, uid)
 
 
 async def ensure_embedded_admin() -> None:
@@ -77,7 +78,10 @@ async def ensure_embedded_admin() -> None:
             await seed_market(session)
             await seed_admin(session)
     except Exception:
-        log.exception("Gömülü admin hesabı oluşturulamadı")
+        log.exception(
+            "Gömülü admin hesabı oluşturulamadı. Firebase erişimini veya "
+            "backend/firebase-service-account.json dosyasını kontrol edin."
+        )
 
 
 async def _free_username(session: AsyncSession) -> str:

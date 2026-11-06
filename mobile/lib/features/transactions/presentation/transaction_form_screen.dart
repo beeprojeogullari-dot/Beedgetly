@@ -187,7 +187,10 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.existing == null ? 'İşlem ekle' : 'İşlemi düzenle')),
+      appBar: AppBar(
+        title: Text(widget.existing == null ? 'İşlem ekle' : 'İşlemi düzenle'),
+        titleTextStyle: Theme.of(context).textTheme.headlineSmall,
+      ),
       body: _loading
           ? const AppLoading()
           : _error != null
@@ -199,9 +202,19 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                     children: [
                       SegmentedButton<String>(
+                        style: SegmentedButton.styleFrom(side: BorderSide(color: colors.textPrimary)),
+                        showSelectedIcon: false,
                         segments: const [
-                          ButtonSegment(value: 'income', label: Text('Gelir'), icon: Icon(Icons.south_west)),
-                          ButtonSegment(value: 'expense', label: Text('Gider'), icon: Icon(Icons.north_east)),
+                          ButtonSegment(
+                            value: 'income',
+                            label: Text('Gelir'),
+                            icon: Icon(Icons.arrow_upward_rounded),
+                          ),
+                          ButtonSegment(
+                            value: 'expense',
+                            label: Text('Gider'),
+                            icon: Icon(Icons.arrow_downward_rounded),
+                          ),
                         ],
                         selected: {_kind},
                         onSelectionChanged: _saving

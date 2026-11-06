@@ -27,26 +27,31 @@ class IndicatorBoard extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = snapshot;
     final placeholder = loading ? '…' : '—';
+    final showChange = data != null || !loading;
     final cards = [
       _MiniCard(
         title: 'Dolar',
         subtitle: data == null ? null : formatDateTr(data.fxDate),
         value: data == null ? placeholder : '${_fxFormat.format(data.usd)} ₺',
+        change: showChange ? _Change(data?.usdChange, risingIsGood: true) : null,
       ),
       _MiniCard(
         title: 'Euro',
         subtitle: data == null ? null : formatDateTr(data.fxDate),
         value: data == null ? placeholder : '${_fxFormat.format(data.eur)} ₺',
+        change: showChange ? _Change(data?.eurChange, risingIsGood: true) : null,
       ),
       _MiniCard(
         title: 'Enflasyon',
         subtitle: data == null ? 'Geçen ay' : formatMonthTr(data.inflationMonth),
         value: data == null ? placeholder : '%${_percentFormat.format(data.inflationPercent)}',
+        change: showChange ? _Change(data?.inflationChange, risingIsGood: false) : null,
       ),
       _MiniCard(
         title: 'Faiz',
         subtitle: data == null ? 'Güncel' : formatDateTr(data.rateDate),
         value: data == null ? placeholder : '%${_percentFormat.format(data.policyRate)}',
+        change: showChange ? _Change(data?.rateChange, risingIsGood: false) : null,
       ),
     ];
 
@@ -92,11 +97,12 @@ class _IndicatorMessage extends StatelessWidget {
 }
 
 class _MiniCard extends StatelessWidget {
-  const _MiniCard({required this.title, required this.value, this.subtitle});
+  const _MiniCard({required this.title, required this.value, this.subtitle, this.change});
 
   final String title;
   final String value;
   final String? subtitle;
+  final _Change? change;
 
   @override
   Widget build(BuildContext context) {
@@ -107,9 +113,18 @@ class _MiniCard extends StatelessWidget {
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: TextStyle(color: colors.textPrimary, fontSize: 13, fontWeight: FontWeight.w700),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors.textPrimary, fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                ?change,
+              ],
             ),
             if (subtitle != null)
               Text(
@@ -129,6 +144,47 @@ class _MiniCard extends StatelessWidget {
             ),
           ],
         ),
+    );
+  }
+}
+
+/// Monthly change badge. Zero or unknown shows a yellow dash.
+class _Change extends StatelessWidget {
+  const _Change(this.percent, {required this.risingIsGood});
+
+  final double? percent;
+  final bool risingIsGood;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final value = percent;
+    if (value == null || value.abs() < 0.005) {
+      return Semantics(
+        container: true,
+        label: 'Aylık değişim yok',
+        excludeSemantics: true,
+        child: Text(
+          '—',
+          style: TextStyle(color: colors.warning, fontSize: 13, fontWeight: FontWeight.w700),
+        ),
+      );
+    }
+    final rising = value > 0;
+    final color = rising == risingIsGood ? colors.income : colors.expense;
+    final text = '%${_percentFormat.format(value.abs())}';
+    return Semantics(
+      container: true,
+      label: 'Aylık ${rising ? 'artış' : 'düşüş'} $text',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(rising ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded, size: 13, color: color),
+          const SizedBox(width: 2),
+          Text(text, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700)),
+        ],
+      ),
     );
   }
 }

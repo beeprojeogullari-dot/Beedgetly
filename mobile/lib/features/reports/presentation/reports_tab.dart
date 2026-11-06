@@ -12,6 +12,7 @@ import '../data/report_api.dart';
 import '../data/report_models.dart';
 import '../data/report_period.dart';
 import 'indicator_cards.dart';
+import 'news_card.dart';
 import 'report_charts.dart';
 
 class ReportsTab extends ConsumerStatefulWidget {
@@ -228,6 +229,8 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
               child: NetLineChart(series: summary.series, netSeries: summary.netSeries),
             ),
           ],
+          const SizedBox(height: 16),
+          const NewsCard(),
         ],
       ),
     );

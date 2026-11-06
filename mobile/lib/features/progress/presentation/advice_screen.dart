@@ -54,8 +54,8 @@ class AdvicePreview extends ConsumerWidget {
     return advice.when(
       loading: () => const GlowCard(
         child: SizedBox(
-          height: 48,
-          child: Center(child: CircularProgressIndicator()),
+          height: 96,
+          child: AppLoading(size: 96),
         ),
       ),
       error: (error, _) => GlowCard(

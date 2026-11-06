@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/widgets/app_state.dart';
 import '../../../core/widgets/auth_scaffold.dart';
 import '../../onboarding/presentation/profile_form.dart';
 import '../data/account_api.dart';
@@ -21,7 +22,7 @@ class ProfileEditScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Bilgilerimi düzenle')),
       body: profile.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppLoading(),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),

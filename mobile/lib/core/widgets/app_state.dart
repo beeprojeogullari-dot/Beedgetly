@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'beedgetly_loader.dart';
 
+/// Default loading state for screens and panels: the Beedgetly bee animation.
 class AppLoading extends StatelessWidget {
-  const AppLoading({super.key});
+  const AppLoading({super.key, this.size = 140});
+
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       label: 'Yükleniyor',
-      child: const Center(child: CircularProgressIndicator()),
+      child: Center(child: BeedgetlyLoader(size: size)),
     );
   }
 }
