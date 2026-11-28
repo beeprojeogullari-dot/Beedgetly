@@ -7,11 +7,23 @@ from app.models.market import MarketItem, MarketItemType
 
 # code, type, name, description, price, asset_key
 MARKET_ITEMS: tuple[tuple[str, MarketItemType, str, str, int, str], ...] = (
-    ("theme_dark_gold", MarketItemType.theme, "Karanlık Altın", "Varsayılan koyu altın tema.", 0, "theme_dark_gold"),
+    ("theme_dark_gold", MarketItemType.theme, "Karanlık Altın", "Varsayılan koyu altın tema.", 150, "theme_dark_gold"),
     ("theme_midnight_blue", MarketItemType.theme, "Gece Mavisi", "Koyu lacivert tema.", 150, "theme_midnight_blue"),
     ("theme_emerald", MarketItemType.theme, "Zümrüt", "Koyu yeşil tema.", 150, "theme_emerald"),
-    ("theme_amethyst", MarketItemType.theme, "Ametist", "Koyu mor tema.", 200, "theme_amethyst"),
-    ("theme_copper", MarketItemType.theme, "Bakır", "Koyu bakır tema.", 200, "theme_copper"),
+    ("theme_amethyst", MarketItemType.theme, "Ametist", "Koyu mor tema.", 150, "theme_amethyst"),
+    ("theme_copper", MarketItemType.theme, "Bakır", "Koyu bakır tema.", 150, "theme_copper"),
+    ("theme_rose", MarketItemType.theme, "Gül", "Koyu pembe tema.", 150, "theme_rose"),
+    ("theme_olive", MarketItemType.theme, "Zeytin", "Koyu zeytin yeşili tema.", 150, "theme_olive"),
+    ("theme_fuchsia", MarketItemType.theme, "Fuşya", "Koyu fuşya tema.", 150, "theme_fuchsia"),
+    ("theme_maroon", MarketItemType.theme, "Bordo", "Koyu bordo tema.", 150, "theme_maroon"),
+    ("theme_pine", MarketItemType.theme, "Çam", "Koyu çam yeşili tema.", 150, "theme_pine"),
+    ("theme_forest", MarketItemType.theme, "Orman", "Koyu orman yeşili tema.", 150, "theme_forest"),
+    ("theme_sea", MarketItemType.theme, "Deniz", "Koyu deniz mavisi tema.", 150, "theme_sea"),
+    ("theme_crimson", MarketItemType.theme, "Kızıl", "Koyu kızıl tema.", 150, "theme_crimson"),
+    ("theme_ink", MarketItemType.theme, "Mürekkep", "Koyu mürekkep tema.", 150, "theme_ink"),
+    ("theme_wine", MarketItemType.theme, "Şarap", "Koyu şarap kırmızısı tema.", 150, "theme_wine"),
+    ("theme_sky", MarketItemType.theme, "Gök", "Koyu gök mavisi tema.", 150, "theme_sky"),
+    ("theme_lagoon", MarketItemType.theme, "Lagün", "Soldan sağa mavi-turkuaz geçiş. Deneme.", 150, "theme_lagoon"),
     ("frame_gold", MarketItemType.frame, "Altın", "Altın profil çerçevesi.", 100, "frame_gold"),
     ("frame_silver", MarketItemType.frame, "Gümüş", "Gümüş profil çerçevesi.", 80, "frame_silver"),
     ("frame_emerald", MarketItemType.frame, "Zümrüt", "Yeşil profil çerçevesi.", 120, "frame_emerald"),
@@ -36,21 +48,28 @@ STARTER_CODES = ("theme_dark_gold", "streak_flame")
 
 
 async def seed_market(session: AsyncSession) -> None:
-    existing = set(await session.scalars(select(MarketItem.code)))
+    existing = {item.code: item for item in await session.scalars(select(MarketItem))}
     for order, row in enumerate(MARKET_ITEMS):
         code, kind, name, description, price, asset_key = row
-        if code in existing:
-            continue
-        session.add(
-            MarketItem(
-                code=code,
-                type=kind,
-                name=name,
-                description=description,
-                price=price,
-                asset_key=asset_key,
-                sort_order=order,
-                is_active=True,
+        current = existing.get(code)
+        if current is None:
+            session.add(
+                MarketItem(
+                    code=code,
+                    type=kind,
+                    name=name,
+                    description=description,
+                    price=price,
+                    asset_key=asset_key,
+                    sort_order=order,
+                    is_active=True,
+                )
             )
-        )
+            continue
+        if current.type == MarketItemType.theme:
+            current.price = price
+            current.sort_order = order
+    retired = existing.get("theme_black")
+    if retired is not None:
+        retired.is_active = False
     await session.commit()

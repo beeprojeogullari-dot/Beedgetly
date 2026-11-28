@@ -41,6 +41,11 @@ class DepthButton extends StatelessWidget {
           fontWeight: FontWeight.w600,
         );
     final radius = BorderRadius.circular(28);
+    final lipOutline = Border.all(color: colors.accentOutline, width: 1.5);
+    final faceOutline = Border.all(
+      color: colors.onPrimary == const Color(0xFFFFFFFF) ? colors.accentOutline : colors.onPrimary,
+      width: selected ? 2 : 1,
+    );
 
     final faceChild = loading
         ? Center(
@@ -72,14 +77,14 @@ class DepthButton extends StatelessWidget {
             width: 64,
             height: 70,
             child: DecoratedBox(
-              decoration: BoxDecoration(color: lip, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: lip, shape: BoxShape.circle, border: lipOutline),
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 7),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: face,
                     shape: BoxShape.circle,
-                    border: Border.all(color: colors.onPrimary, width: selected ? 2 : 1),
+                    border: faceOutline,
                   ),
                   child: faceChild,
                 ),
@@ -91,14 +96,14 @@ class DepthButton extends StatelessWidget {
             child: SizedBox(
               width: expand ? double.infinity : null,
               child: DecoratedBox(
-                decoration: BoxDecoration(color: lip, borderRadius: radius),
+                decoration: BoxDecoration(color: lip, borderRadius: radius, border: lipOutline),
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 7),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: face,
                       borderRadius: radius,
-                      border: Border.all(color: colors.onPrimary, width: selected ? 2 : 1),
+                      border: faceOutline,
                     ),
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: label == null ? 12 : 18, vertical: 10),

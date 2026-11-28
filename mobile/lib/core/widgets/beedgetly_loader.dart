@@ -563,7 +563,7 @@ class BeedgetlyLoaderScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.colors.background,
+      backgroundColor: context.colors.backgroundGradient == null ? context.colors.background : Colors.transparent,
       body: Center(child: BeedgetlyLoader(size: size)),
     );
   }

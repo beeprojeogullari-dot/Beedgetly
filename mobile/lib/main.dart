@@ -45,6 +45,15 @@ class BeedgetlyApp extends ConsumerWidget {
       theme: AppTheme.material(theme),
       darkTheme: AppTheme.material(theme),
       themeMode: ThemeMode.dark,
+      builder: (context, child) {
+        final gradient = theme.backgroundGradient;
+        final page = child ?? const SizedBox.shrink();
+        if (gradient == null) return page;
+        return DecoratedBox(
+          decoration: BoxDecoration(gradient: gradient),
+          child: page,
+        );
+      },
       locale: const Locale('tr', 'TR'),
       supportedLocales: const [Locale('tr', 'TR')],
       localizationsDelegates: const [

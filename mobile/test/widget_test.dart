@@ -35,11 +35,26 @@ void main() {
         'theme_emerald',
         'theme_amethyst',
         'theme_copper',
+        'theme_rose',
+        'theme_olive',
+        'theme_fuchsia',
+        'theme_maroon',
+        'theme_pine',
+        'theme_forest',
+        'theme_sea',
+        'theme_crimson',
+        'theme_ink',
+        'theme_wine',
+        'theme_sky',
+        'theme_lagoon',
       ]) {
         final colors = AppColors.byCode(code);
         expect(colors.background.computeLuminance(), lessThan(0.05), reason: code);
         expect(colors.income, AppColors.darkGold.income);
         expect(colors.expense, AppColors.darkGold.expense);
+        if (code.startsWith('theme_') && code != 'theme_midnight_blue' && code != 'theme_emerald' && code != 'theme_amethyst' && code != 'theme_copper') {
+          expect(colors.textPrimary, const Color(0xFFFFFFFF), reason: code);
+        }
       }
     });
 

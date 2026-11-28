@@ -68,7 +68,13 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final today = dateOnly(DateTime.now());
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Alışkanlıklar'),
+        title: Text(
+          'Alışkanlıklar',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+              ),
+        ),
         actions: [
           IconButton(
             tooltip: 'Tür ekle',

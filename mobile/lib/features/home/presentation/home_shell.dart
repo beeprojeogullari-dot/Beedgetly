@@ -70,7 +70,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               child: CoinAmount(
                 session.me?.coins ?? 0,
                 iconSize: 42,
-                style: TextStyle(color: colors.primary, fontWeight: FontWeight.w700),
+                style: TextStyle(color: AppColors.darkGold.primary, fontWeight: FontWeight.w700),
               ),
             ),
           ),
@@ -95,38 +95,41 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           onPressed: () => context.push('/transactions/new'),
         ),
       ),
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 8,
-        padding: EdgeInsets.zero,
-        height: 84,
-        child: Row(
-          children: [
-            for (final (i, icon) in const [
-              (0, Icons.home_outlined),
-              (1, Icons.bar_chart_outlined),
-            ])
-              _NavItem(
-                icon: icon,
-                label: _titles[i],
-                selected: _index == i,
-                onTap: () => setState(() => _index = i),
-              ),
-            const SizedBox(width: 72),
-            for (final (i, icon) in const [
-              (2, Icons.storefront_outlined),
-              (3, Icons.person_outline),
-            ])
-              _NavItem(
-                icon: icon,
-                label: _titles[i],
-                selected: _index == i,
-                onTap: () => setState(() => _index = i),
-              ),
-          ],
+      bottomNavigationBar: CustomPaint(
+        foregroundPainter: _BarOutline(colors.accentOutline),
+        child: BottomAppBar(
+          shape: const CircularNotchedRectangle(),
+          notchMargin: _notchMargin,
+          padding: EdgeInsets.zero,
+          height: 84,
+          child: Row(
+            children: [
+              for (final (i, icon) in const [
+                (0, Icons.home_outlined),
+                (1, Icons.bar_chart_outlined),
+              ])
+                _NavItem(
+                  icon: icon,
+                  label: _titles[i],
+                  selected: _index == i,
+                  onTap: () => setState(() => _index = i),
+                ),
+              const SizedBox(width: 72),
+              for (final (i, icon) in const [
+                (2, Icons.storefront_outlined),
+                (3, Icons.person_outline),
+              ])
+                _NavItem(
+                  icon: icon,
+                  label: _titles[i],
+                  selected: _index == i,
+                  onTap: () => setState(() => _index = i),
+                ),
+            ],
+          ),
         ),
       ),
-      backgroundColor: colors.background,
+      backgroundColor: colors.backgroundGradient == null ? colors.background : Colors.transparent,
     );
   }
 
@@ -150,6 +153,39 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   }
 }
 
+const _notchMargin = 8.0;
+
+/// Matches the circular DepthButton docked at the bar's top edge.
+const _fabSize = Size(64, 70);
+
+/// Strokes the top edge of the notched bar, following the notch around the add button.
+class _BarOutline extends CustomPainter {
+  const _BarOutline(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final guest = Rect.fromCenter(
+      center: Offset(size.width / 2, 0),
+      width: _fabSize.width,
+      height: _fabSize.height,
+    ).inflate(_notchMargin);
+    final host = Rect.fromLTRB(-4, 0, size.width + 4, size.height + 4);
+    final path = const CircularNotchedRectangle().getOuterPath(host, guest);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BarOutline old) => old.color != color;
+}
+
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.icon,
@@ -169,7 +205,7 @@ class _NavItem extends StatelessWidget {
       child: Center(
         child: Tooltip(
           message: label,
-          child: DepthButton(
+            child: DepthButton(
             icon: icon,
             selected: selected,
             semanticLabel: label,

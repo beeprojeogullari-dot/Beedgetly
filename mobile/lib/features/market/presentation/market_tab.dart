@@ -102,11 +102,22 @@ class _MarketTabState extends ConsumerState<MarketTab> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(item.name),
-        content: Text('${item.price} $name harcanacak. Onaylıyor musun?'),
+        title: Text(item.name, style: const TextStyle(color: Colors.white)),
+        content: Text(
+          '${item.price} $name harcanacak. Onaylıyor musun?',
+          style: const TextStyle(color: Colors.white),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Vazgeç')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Satın al')),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Satın al'),
+          ),
         ],
       ),
     );
@@ -116,8 +127,14 @@ class _MarketTabState extends ConsumerState<MarketTab> {
       ref.read(sessionProvider).setCoins(result.coins);
       ref.invalidate(inventoryProvider);
       notifyProgressChanged(ref);
-      if (mounted) showMessage(context, '${item.name} senin.');
-      await _load();
+      if (!mounted) return;
+      setState(() {
+        _items = [
+          for (final current in _items)
+            if (current.id == result.item.id) result.item else current,
+        ];
+      });
+      showMessage(context, '${item.name} senin.');
     } on ApiException catch (error) {
       if (!mounted) return;
       if (error.code == 'insufficient_coins') {
@@ -134,11 +151,12 @@ class _MarketTabState extends ConsumerState<MarketTab> {
       ref.invalidate(inventoryProvider);
       final theme = inventory.theme?.code;
       if (theme != null) await ref.read(appThemeProvider.notifier).setThemeCode(theme);
-      if (mounted) {
-        final removed = item.type == 'badge' && !inventory.badges.any((badge) => badge.id == item.id);
-        showMessage(context, removed ? '${item.name} çıkarıldı.' : '${item.name} kuşanıldı.');
-      }
-      await _load();
+      if (!mounted) return;
+      setState(() {
+        _items = [for (final current in _items) _withEquip(current, inventory)];
+      });
+      final removed = item.type == 'badge' && !inventory.badges.any((badge) => badge.id == item.id);
+      showMessage(context, removed ? '${item.name} çıkarıldı.' : '${item.name} kuşanıldı.');
     } on ApiException catch (error) {
       if (mounted) showMessage(context, error.message);
     }
@@ -196,6 +214,18 @@ class _MarketTabState extends ConsumerState<MarketTab> {
       ],
     );
   }
+}
+
+MarketItem _withEquip(MarketItem item, Inventory inventory) {
+  final equipped = switch (item.type) {
+    'theme' => inventory.theme?.id == item.id,
+    'frame' => inventory.frame?.id == item.id,
+    'avatar' => inventory.avatar?.id == item.id,
+    'streak_icon' => inventory.streakIcon?.id == item.id,
+    'badge' => inventory.badges.any((badge) => badge.id == item.id),
+    _ => item.equipped,
+  };
+  return equipped == item.equipped ? item : item.copyWith(equipped: equipped);
 }
 
 class _Card extends StatelessWidget {
@@ -275,10 +305,18 @@ class _Preview extends StatelessWidget {
       return Container(
         width: 56,
         height: 56,
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: theme.background,
+          color: theme.backgroundGradient == null ? theme.background : null,
+          gradient: theme.backgroundGradient,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: theme.primary, width: 2),
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: theme.primary,
+            borderRadius: BorderRadius.circular(8),
+          ),
         ),
       );
     }

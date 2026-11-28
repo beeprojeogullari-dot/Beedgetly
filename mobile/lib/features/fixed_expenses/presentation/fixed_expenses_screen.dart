@@ -109,7 +109,15 @@ class _FixedExpensesScreenState extends ConsumerState<FixedExpensesScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Scaffold(
-      appBar: AppBar(title: const Text('Düzenli İşlemler')),
+      appBar: AppBar(
+        title: Text(
+          'Düzenli İşlemler',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+      ),
       floatingActionButton: FloatingActionButton(
         tooltip: 'Düzenli işlem ekle',
         onPressed: () async {

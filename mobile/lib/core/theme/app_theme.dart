@@ -14,7 +14,7 @@ class AppTheme {
     final base = ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: colors.background,
+      scaffoldBackgroundColor: colors.backgroundGradient == null ? colors.background : Colors.transparent,
     );
 
     final body = GoogleFonts.sourceSerif4TextTheme(base.textTheme);
@@ -60,7 +60,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: colors.background,
+        backgroundColor: colors.backgroundGradient == null ? colors.background : Colors.transparent,
         foregroundColor: colors.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,

@@ -123,6 +123,8 @@ class _HomeTabState extends ConsumerState<HomeTab> {
               IconButton(
                 tooltip: 'Önceki ay',
                 onPressed: _canGoBack ? () => _shiftMonth(-1) : null,
+                color: Colors.white,
+                disabledColor: Colors.white,
                 icon: const Icon(Icons.chevron_left),
               ),
               Expanded(
@@ -135,6 +137,8 @@ class _HomeTabState extends ConsumerState<HomeTab> {
               IconButton(
                 tooltip: 'Sonraki ay',
                 onPressed: _canGoForward ? () => _shiftMonth(1) : null,
+                color: Colors.white,
+                disabledColor: Colors.white,
                 icon: const Icon(Icons.chevron_right),
               ),
             ],
@@ -162,6 +166,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
             children: [
               Expanded(child: Text('Son işlemler', style: Theme.of(context).textTheme.titleMedium)),
               TextButton(
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
                 onPressed: () => context.push('/history'),
                 child: const Text('Tümünü gör'),
               ),
@@ -554,7 +559,7 @@ class _Shortcuts extends StatelessWidget {
         const SizedBox(height: 10),
         DepthButton(
           icon: Icons.bolt_outlined,
-          label: 'Streak',
+          label: 'Seri',
           expand: true,
           onPressed: () => context.push('/streak'),
         ),

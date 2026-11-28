@@ -21,6 +21,18 @@ class MarketItem {
   final bool owned;
   final bool equipped;
 
+  MarketItem copyWith({bool? owned, bool? equipped}) => MarketItem(
+        id: id,
+        code: code,
+        type: type,
+        name: name,
+        description: description,
+        price: price,
+        assetKey: assetKey,
+        owned: owned ?? this.owned,
+        equipped: equipped ?? this.equipped,
+      );
+
   factory MarketItem.fromJson(Map<String, dynamic> json) => MarketItem(
         id: json['id'] as String,
         code: json['code'] as String,
