@@ -46,6 +46,6 @@ async def pay_fixed_expense(
     expense_id: str,
     user: CurrentUser,
     db: DbSession,
-    period: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}$"),
+    period: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}(-\d{2})?$"),
 ) -> FixedExpenseItem:
     return await fixed_expenses.pay_fixed_expense(db, user, _uuid(expense_id), period)

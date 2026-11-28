@@ -1,7 +1,10 @@
 import httpx
 import pytest
+from sqlalchemy import select
 
-from tests.conftest import auth
+from app.core.db import SessionLocal
+from app.models import User
+from tests.conftest import CONSENTS, auth
 
 PROFILE = {
     "monthly_income": "45000.00",
@@ -14,8 +17,42 @@ PROFILE = {
 }
 
 
-async def register(client: httpx.AsyncClient, uid: str, username: str) -> httpx.Response:
-    return await client.post("/auth/register", json={"username": username}, headers=auth(uid))
+async def register(client: httpx.AsyncClient, uid: str, username: str, **extra: object) -> httpx.Response:
+    body = {"username": username, **CONSENTS, **extra}
+    return await client.post("/auth/register", json=body, headers=auth(uid))
+
+
+async def stored_user(username: str) -> User:
+    async with SessionLocal() as db:
+        user = await db.scalar(select(User).where(User.username == username))
+        assert user is not None
+        return user
+
+
+@pytest.mark.parametrize("missing", sorted(CONSENTS))
+async def test_register_requires_every_mandatory_consent(client: httpx.AsyncClient, missing: str) -> None:
+    response = await register(client, "uid-1", "onaysiz", **{missing: False})
+    assert response.status_code == 422
+    assert response.json()["code"] == "validation_error"
+
+    body = {"username": "onaysiz", **{k: v for k, v in CONSENTS.items() if k != missing}}
+    response = await client.post("/auth/register", json=body, headers=auth("uid-1"))
+    assert response.status_code == 422
+
+
+async def test_register_records_consent_timestamps(client: httpx.AsyncClient) -> None:
+    assert (await register(client, "uid-1", "izinli", commercial_messages=True)).status_code == 201
+    assert (await register(client, "uid-2", "izinsiz")).status_code == 201
+
+    granted = await stored_user("izinli")
+    assert granted.privacy_notice_accepted_at is not None
+    assert granted.explicit_consent_accepted_at is not None
+    assert granted.terms_accepted_at is not None
+    assert granted.commercial_messages_consent_at is not None
+
+    declined = await stored_user("izinsiz")
+    assert declined.terms_accepted_at is not None
+    assert declined.commercial_messages_consent_at is None
 
 
 async def test_requests_without_token_are_unauthorized(client: httpx.AsyncClient) -> None:

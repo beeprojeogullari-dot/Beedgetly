@@ -7,6 +7,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/widgets/auth_scaffold.dart';
 import '../data/firebase_errors.dart';
 import '../data/session_controller.dart';
+import 'consent_checkbox.dart';
 import 'password_field.dart';
 import 'username_field.dart';
 
@@ -24,6 +25,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _password = TextEditingController();
   final _passwordAgain = TextEditingController();
   UsernameCheck _usernameCheck = UsernameCheck.idle;
+  ConsentChoices _consents = const ConsentChoices();
   bool _loading = false;
 
   @override
@@ -41,12 +43,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       showMessage(context, 'Kullanıcı adı kontrol ediliyor, bir saniye bekle.');
       return;
     }
+    if (!await confirmRegistrationConsents(context, _consents) || !mounted) return;
     setState(() => _loading = true);
     try {
       await ref.read(sessionProvider).signUp(
             email: _email.text,
             password: _password.text,
             username: normalizeUsername(_username.text),
+            commercialMessages: _consents.commercial,
           );
     } on FirebaseAuthException catch (e) {
       if (mounted) showMessage(context, firebaseErrorMessage(e));
@@ -99,7 +103,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               onSubmitted: (_) => _submit(),
               validator: (v) => v != _password.text ? 'Şifreler eşleşmiyor.' : null,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+            ConsentChecklist(
+              value: _consents,
+              onChanged: (v) => setState(() => _consents = v),
+            ),
+            const SizedBox(height: 16),
             LoadingButton(label: 'Hesap oluştur', loading: _loading, onPressed: _submit),
             const SizedBox(height: 16),
             OutlinedButton(

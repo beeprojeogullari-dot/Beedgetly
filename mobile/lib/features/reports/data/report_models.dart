@@ -178,3 +178,40 @@ class MarketSnapshot {
         rateChange: _optional(json['rate_change']),
       );
 }
+
+class InvestmentReturn {
+  const InvestmentReturn({
+    required this.code,
+    required this.name,
+    required this.change,
+    required this.startDate,
+    required this.endDate,
+  });
+
+  final String code;
+  final String name;
+  final double? change;
+  final DateTime? startDate;
+  final DateTime? endDate;
+
+  factory InvestmentReturn.fromJson(Map<String, dynamic> json) => InvestmentReturn(
+        code: json['code'] as String,
+        name: json['name'] as String,
+        change: json['change'] == null ? null : double.parse(json['change'].toString()),
+        startDate: json['start_date'] == null ? null : parseIsoDate(json['start_date'] as String),
+        endDate: json['end_date'] == null ? null : parseIsoDate(json['end_date'] as String),
+      );
+}
+
+class InvestmentReturns {
+  const InvestmentReturns({required this.items});
+
+  final List<InvestmentReturn> items;
+
+  factory InvestmentReturns.fromJson(Map<String, dynamic> json) => InvestmentReturns(
+        items: [
+          for (final item in json['items'] as List)
+            InvestmentReturn.fromJson(Map<String, dynamic>.from(item as Map)),
+        ],
+      );
+}

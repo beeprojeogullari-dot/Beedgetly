@@ -3,11 +3,11 @@ import uuid
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.category_icons import ICON_KEYS
 from app.core.time import today_local
-from app.models.finance import CategoryKind
+from app.models.finance import CategoryKind, ExpenseFrequency
 
 COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 _CENT = Decimal("0.01")
@@ -86,12 +86,50 @@ class CategoryOut(BaseModel):
     is_system: bool
 
 
+def validate_schedule(
+    frequency: ExpenseFrequency,
+    due_day: int | None,
+    due_month: int | None,
+    due_weekday: int | None,
+) -> None:
+    if frequency == ExpenseFrequency.monthly:
+        if due_day is None:
+            raise ValueError("Aylık kalemde gün seçilmeli.")
+        if due_month is not None:
+            raise ValueError("Aylık kalemde ay seçilmez.")
+        if due_weekday is not None:
+            raise ValueError("Aylık kalemde haftanın günü seçilmez.")
+    elif frequency == ExpenseFrequency.yearly:
+        if due_month is None or due_day is None:
+            raise ValueError("Yıllık kalemde ay seçilmeli.")
+        if due_weekday is not None:
+            raise ValueError("Yıllık kalemde haftanın günü seçilmez.")
+    elif frequency == ExpenseFrequency.weekly:
+        if due_weekday is None:
+            raise ValueError("Haftalık kalemde gün seçilmeli.")
+        if due_day is not None or due_month is not None:
+            raise ValueError("Haftalık kalemde ayın günü seçilmez.")
+
+
+class RecurrenceIn(BaseModel):
+    frequency: ExpenseFrequency
+    due_day: int | None = Field(default=None, ge=1, le=31)
+    due_month: int | None = Field(default=None, ge=1, le=12)
+    due_weekday: int | None = Field(default=None, ge=1, le=7)
+
+    @model_validator(mode="after")
+    def _schedule(self) -> "RecurrenceIn":
+        validate_schedule(self.frequency, self.due_day, self.due_month, self.due_weekday)
+        return self
+
+
 class TransactionIn(BaseModel):
     kind: CategoryKind
     category_id: uuid.UUID
     amount: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
     occurred_on: date
     note: str | None = Field(default=None, max_length=280)
+    recurrence: RecurrenceIn | None = None
 
     @field_validator("amount")
     @classmethod

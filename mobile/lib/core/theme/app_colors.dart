@@ -15,6 +15,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.income,
     required this.expense,
     required this.warning,
+    required this.link,
   });
 
   final Color background;
@@ -29,6 +30,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color income;
   final Color expense;
   final Color warning;
+  final Color link;
 
   static const darkGold = AppColors(
     background: Color(0xFF191919),
@@ -43,6 +45,7 @@ class AppColors extends ThemeExtension<AppColors> {
     income: Color(0xFF5CC8A1),
     expense: Color(0xFFE5645A),
     warning: Color(0xFFF0B429),
+    link: Color(0xFF4DA3FF),
   );
 
   static const midnightBlue = AppColors(
@@ -58,6 +61,7 @@ class AppColors extends ThemeExtension<AppColors> {
     income: Color(0xFF5CC8A1),
     expense: Color(0xFFE5645A),
     warning: Color(0xFFF0B429),
+    link: Color(0xFF4DA3FF),
   );
 
   static const emerald = AppColors(
@@ -73,6 +77,7 @@ class AppColors extends ThemeExtension<AppColors> {
     income: Color(0xFF5CC8A1),
     expense: Color(0xFFE5645A),
     warning: Color(0xFFF0B429),
+    link: Color(0xFF4DA3FF),
   );
 
   static const amethyst = AppColors(
@@ -88,6 +93,7 @@ class AppColors extends ThemeExtension<AppColors> {
     income: Color(0xFF5CC8A1),
     expense: Color(0xFFE5645A),
     warning: Color(0xFFF0B429),
+    link: Color(0xFF4DA3FF),
   );
 
   static const copper = AppColors(
@@ -103,6 +109,7 @@ class AppColors extends ThemeExtension<AppColors> {
     income: Color(0xFF5CC8A1),
     expense: Color(0xFFE5645A),
     warning: Color(0xFFF0B429),
+    link: Color(0xFF4DA3FF),
   );
 
   static AppColors byCode(String code) {
@@ -129,6 +136,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? income,
     Color? expense,
     Color? warning,
+    Color? link,
   }) {
     return AppColors(
       background: background ?? this.background,
@@ -143,6 +151,7 @@ class AppColors extends ThemeExtension<AppColors> {
       income: income ?? this.income,
       expense: expense ?? this.expense,
       warning: warning ?? this.warning,
+      link: link ?? this.link,
     );
   }
 
@@ -162,6 +171,7 @@ class AppColors extends ThemeExtension<AppColors> {
       income: Color.lerp(income, other.income, t)!,
       expense: Color.lerp(expense, other.expense, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
+      link: Color.lerp(link, other.link, t)!,
     );
   }
 }

@@ -9,7 +9,7 @@ from app.models import User
 from app.models.finance import Category, CategoryKind, FixedExpense, HabitLog, Transaction
 from app.models.user import UserProfile
 from app.services.advice.engine import Snapshot
-from app.services.fixed_expenses import _due_this_month
+from app.services.fixed_expenses import amount_due_this_month
 
 _ZERO = Decimal("0.00")
 _CENT = Decimal("0.01")
@@ -76,7 +76,9 @@ async def build_snapshot(db: AsyncSession, user: User, today: date) -> Snapshot:
     fixed_rows = list(
         await db.scalars(select(FixedExpense).where(FixedExpense.user_id == user.id, FixedExpense.is_active.is_(True)))
     )
-    due = _money(sum((row.amount for row in fixed_rows if _due_this_month(row, today)), _ZERO))
+    due = _money(
+        sum((amount_due_this_month(row, today) for row in fixed_rows if row.kind == CategoryKind.expense), _ZERO)
+    )
     income_base = declared if declared > 0 else income
     fixed_ratio = (due / income_base) if income_base > 0 else None
 

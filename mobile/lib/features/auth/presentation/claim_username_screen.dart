@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/widgets/auth_scaffold.dart';
 import '../data/session_controller.dart';
+import 'consent_checkbox.dart';
 import 'username_field.dart';
 
 /// Shown when a Firebase account exists but registration with the backend never finished.
@@ -17,6 +18,7 @@ class ClaimUsernameScreen extends ConsumerStatefulWidget {
 class _ClaimUsernameScreenState extends ConsumerState<ClaimUsernameScreen> {
   final _formKey = GlobalKey<FormState>();
   final _username = TextEditingController();
+  ConsentChoices _consents = const ConsentChoices();
   bool _loading = false;
 
   @override
@@ -27,9 +29,13 @@ class _ClaimUsernameScreenState extends ConsumerState<ClaimUsernameScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    if (!await confirmRegistrationConsents(context, _consents) || !mounted) return;
     setState(() => _loading = true);
     try {
-      await ref.read(sessionProvider).claimUsername(normalizeUsername(_username.text));
+      await ref.read(sessionProvider).claimUsername(
+            normalizeUsername(_username.text),
+            commercialMessages: _consents.commercial,
+          );
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message);
     } finally {
@@ -48,7 +54,12 @@ class _ClaimUsernameScreenState extends ConsumerState<ClaimUsernameScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             UsernameField(controller: _username, onCheckChanged: (_) {}),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+            ConsentChecklist(
+              value: _consents,
+              onChanged: (v) => setState(() => _consents = v),
+            ),
+            const SizedBox(height: 16),
             LoadingButton(label: 'Devam et', loading: _loading, onPressed: _submit),
             const SizedBox(height: 16),
             TextButton(

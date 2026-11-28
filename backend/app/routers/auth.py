@@ -18,5 +18,7 @@ async def username_available(db: DbSession, u: str = Query(max_length=64)) -> Us
 
 @router.post("/register", response_model=MeOut, status_code=status.HTTP_201_CREATED)
 async def register(body: RegisterIn, identity: CurrentIdentity, db: DbSession) -> MeOut:
-    user = await users.register(db, identity, body.username)
+    user = await users.register(
+        db, identity, body.username, commercial_messages=body.commercial_messages
+    )
     return MeOut.model_validate(user)

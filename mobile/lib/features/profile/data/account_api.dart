@@ -17,10 +17,17 @@ class AccountApi {
         return UsernameAvailability.fromJson(res.data!);
       });
 
-  Future<Me> register(String username) => guardApi(() async {
+  /// Only called after the required consents and the privacy notice were accepted on screen.
+  Future<Me> register(String username, {required bool commercialMessages}) => guardApi(() async {
         final res = await _dio.post<Map<String, dynamic>>(
           '/auth/register',
-          data: {'username': username},
+          data: {
+            'username': username,
+            'accepted_privacy_notice': true,
+            'accepted_explicit_consent': true,
+            'accepted_terms': true,
+            'commercial_messages': commercialMessages,
+          },
         );
         return Me.fromJson(res.data!);
       });

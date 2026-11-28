@@ -2,6 +2,16 @@ import '../../../core/utils/dates.dart';
 import '../../../core/utils/money.dart';
 import '../../transactions/data/transaction_models.dart';
 
+const turkishWeekdays = [
+  'Pazartesi',
+  'Salı',
+  'Çarşamba',
+  'Perşembe',
+  'Cuma',
+  'Cumartesi',
+  'Pazar',
+];
+
 const turkishMonths = [
   'Ocak',
   'Şubat',
@@ -22,10 +32,13 @@ class FixedExpenseItem {
     required this.id,
     required this.name,
     required this.amount,
+    required this.kind,
     required this.dueDay,
     required this.frequency,
     required this.dueMonth,
+    required this.dueWeekday,
     required this.isActive,
+    required this.autoRecord,
     required this.category,
     required this.dueThisMonth,
     required this.paid,
@@ -37,10 +50,13 @@ class FixedExpenseItem {
   final String id;
   final String name;
   final Money amount;
-  final int dueDay;
+  final String kind;
+  final int? dueDay;
   final String frequency;
   final int? dueMonth;
+  final int? dueWeekday;
   final bool isActive;
+  final bool autoRecord;
   final CategoryItem category;
   final bool dueThisMonth;
   final bool paid;
@@ -50,8 +66,13 @@ class FixedExpenseItem {
 
   bool get isYearly => frequency == 'yearly';
 
+  bool get isIncome => kind == 'income';
+
   String get scheduleLabel {
-    if (isYearly && dueMonth != null) {
+    if (frequency == 'weekly' && dueWeekday != null) {
+      return 'Her ${turkishWeekdays[dueWeekday! - 1]}';
+    }
+    if (isYearly && dueMonth != null && dueDay != null) {
       return 'Her yıl $dueDay ${turkishMonths[dueMonth! - 1]}';
     }
     return 'Her ayın $dueDay. günü';
@@ -61,10 +82,13 @@ class FixedExpenseItem {
         id: json['id'] as String,
         name: json['name'] as String,
         amount: Money.fromApi(json['amount']),
-        dueDay: json['due_day'] as int,
+        kind: json['kind'] as String? ?? 'expense',
+        dueDay: json['due_day'] as int?,
         frequency: json['frequency'] as String,
         dueMonth: json['due_month'] as int?,
+        dueWeekday: json['due_weekday'] as int?,
         isActive: json['is_active'] as bool,
+        autoRecord: json['auto_record'] as bool? ?? false,
         category: CategoryItem.fromJson(json['category'] as Map<String, dynamic>),
         dueThisMonth: json['due_this_month'] as bool,
         paid: json['paid'] as bool,

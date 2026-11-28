@@ -12,8 +12,10 @@ import '../data/report_api.dart';
 import '../data/report_models.dart';
 import '../data/report_period.dart';
 import 'indicator_cards.dart';
+import 'investment_card.dart';
 import 'news_card.dart';
 import 'report_charts.dart';
+import 'report_choice.dart';
 
 class ReportsTab extends ConsumerStatefulWidget {
   const ReportsTab({super.key, required this.active});
@@ -29,10 +31,13 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
   late DateTime _anchor = dateOnly(DateTime.now());
   ReportSummary? _summary;
   MarketSnapshot? _indicators;
+  InvestmentReturns? _investments;
   String? _error;
   String? _indicatorError;
+  String? _investmentError;
   bool _loading = false;
   bool _indicatorLoading = false;
+  bool _investmentLoading = false;
   int _request = 0;
   int _slice = 0;
   String _kind = 'expense';
@@ -43,6 +48,7 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
     if (widget.active) {
       Future.microtask(_load);
       Future.microtask(_loadIndicators);
+      Future.microtask(_loadInvestments);
     }
   }
 
@@ -52,6 +58,7 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
     if (widget.active && !oldWidget.active) {
       Future.microtask(_load);
       if (_indicators == null) Future.microtask(_loadIndicators);
+      if (_investments == null) Future.microtask(_loadInvestments);
     }
   }
 
@@ -98,6 +105,25 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
     }
   }
 
+  Future<void> _loadInvestments() async {
+    setState(() => _investmentLoading = true);
+    try {
+      final returns = await ref.read(reportApiProvider).investments();
+      if (!mounted) return;
+      setState(() {
+        _investments = returns;
+        _investmentError = null;
+        _investmentLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _investmentError = ApiException.from(error).message;
+        _investmentLoading = false;
+      });
+    }
+  }
+
   void _setPeriod(ReportPeriod period) {
     if (period == _period) return;
     setState(() {
@@ -138,7 +164,7 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
     final emptyKind = _kind == 'income' ? 'Bu dönemde gelir kaydı yok.' : 'Bu dönemde gider kaydı yok.';
 
     return RefreshIndicator(
-      onRefresh: () => Future.wait([_load(), _loadIndicators()]),
+      onRefresh: () => Future.wait([_load(), _loadIndicators(), _loadInvestments()]),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -231,6 +257,13 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
           ],
           const SizedBox(height: 16),
           const NewsCard(),
+          const SizedBox(height: 16),
+          InvestmentSimulation(
+            returns: _investments,
+            loading: _investmentLoading,
+            error: _investmentError,
+            onRetry: _loadInvestments,
+          ),
         ],
       ),
     );
@@ -255,7 +288,7 @@ class _PeriodSwitch extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: _Choice(
+              child: ReportChoice(
                 label: label,
                 selected: period == value,
                 onTap: () => onChanged(value),
@@ -278,58 +311,13 @@ class _KindSwitch extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _Choice(label: 'Gider', selected: kind == 'expense', onTap: () => onChanged('expense')),
+          child: ReportChoice(label: 'Gider', selected: kind == 'expense', onTap: () => onChanged('expense')),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _Choice(label: 'Gelir', selected: kind == 'income', onTap: () => onChanged('income')),
+          child: ReportChoice(label: 'Gelir', selected: kind == 'income', onTap: () => onChanged('income')),
         ),
       ],
-    );
-  }
-}
-
-class _Choice extends StatelessWidget {
-  const _Choice({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: Material(
-        color: selected ? colors.primary : colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Center(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: selected ? colors.onPrimary : colors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

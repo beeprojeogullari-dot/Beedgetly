@@ -298,7 +298,7 @@ void main() {
     expect(find.bySemanticsLabel('Aylık değişim yok'), findsOneWidget);
     await tester.drag(
       find.descendant(of: find.byType(ReportsTab), matching: find.byType(ListView)),
-      const Offset(0, -700),
+      const Offset(0, -400),
     );
     await tester.pump();
     expect(find.text('Bu dönemde işlem yok.'), findsOneWidget);
@@ -343,6 +343,28 @@ class _EmptyReports extends ReportApi {
       netSeries: const [],
       expenseCategories: const [],
       incomeCategories: const [],
+    );
+  }
+
+  @override
+  Future<InvestmentReturns> investments() async {
+    return InvestmentReturns(
+      items: [
+        InvestmentReturn(
+          code: 'usd',
+          name: 'Dolar',
+          change: 12.5,
+          startDate: DateTime(2025, 11, 28),
+          endDate: DateTime(2026, 11, 28),
+        ),
+        InvestmentReturn(
+          code: 'eur',
+          name: 'Euro',
+          change: -4.2,
+          startDate: DateTime(2025, 11, 21),
+          endDate: DateTime(2026, 11, 27),
+        ),
+      ],
     );
   }
 

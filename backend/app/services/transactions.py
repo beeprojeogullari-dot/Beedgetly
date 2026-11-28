@@ -58,6 +58,9 @@ async def list_transactions(
 ) -> TransactionPage:
     if from_date is not None and to_date is not None and from_date > to_date:
         raise AppError(422, "validation_error", "Başlangıç tarihi bitişten sonra olamaz.")
+    from app.services.fixed_expenses import record_due_occurrences
+
+    await record_due_occurrences(db, user)
     if category_id is not None:
         await visible_category(db, user, category_id)
 
@@ -123,15 +126,21 @@ async def _apply(db: AsyncSession, user: User, tx: Transaction, data: Transactio
 
 
 async def create_transaction(db: AsyncSession, user: User, data: TransactionIn) -> Transaction:
+    from app.services.fixed_expenses import attach_recurrence
+
     tx = Transaction(user_id=user.id, kind=data.kind, category_id=data.category_id, amount=data.amount, occurred_on=data.occurred_on)
     await _apply(db, user, tx, data)
     db.add(tx)
+    if data.recurrence is not None:
+        await attach_recurrence(db, user, tx, data)
     await grant_pending(db, user, today_local())
     await db.commit()
     return await _load(db, user, tx.id)
 
 
 async def update_transaction(db: AsyncSession, user: User, tx_id: uuid.UUID, data: TransactionIn) -> Transaction:
+    if data.recurrence is not None:
+        raise AppError(422, "validation_error", "Düzenli işlem yalnızca yeni kayıtta seçilir.")
     tx = await _load(db, user, tx_id)
     await _apply(db, user, tx, data)
     await db.commit()

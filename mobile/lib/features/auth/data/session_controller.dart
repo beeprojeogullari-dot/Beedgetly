@@ -111,6 +111,7 @@ class SessionController extends ChangeNotifier {
     required String email,
     required String password,
     required String username,
+    required bool commercialMessages,
   }) async {
     _signingUp = true;
     _pendingWelcome = true;
@@ -120,7 +121,7 @@ class SessionController extends ChangeNotifier {
         password: password,
       );
       try {
-        _applyMe(await _api.register(username));
+        _applyMe(await _api.register(username, commercialMessages: commercialMessages));
         await RememberedEmail.save(email);
       } catch (_) {
         await cred.user?.delete();
@@ -137,8 +138,8 @@ class SessionController extends ChangeNotifier {
   }
 
   /// Finishes registration for a Firebase user that has no backend record yet.
-  Future<void> claimUsername(String username) async {
-    _applyMe(await _api.register(username));
+  Future<void> claimUsername(String username, {required bool commercialMessages}) async {
+    _applyMe(await _api.register(username, commercialMessages: commercialMessages));
   }
 
   Future<void> sendPasswordReset(String email) =>

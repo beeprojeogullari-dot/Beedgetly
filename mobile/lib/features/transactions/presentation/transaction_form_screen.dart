@@ -14,6 +14,7 @@ import '../data/category_style.dart';
 import '../data/transaction_api.dart';
 import '../data/transaction_models.dart';
 import 'category_editor.dart';
+import 'recurrence_section.dart';
 
 class MissingTransactionScreen extends StatelessWidget {
   const MissingTransactionScreen({super.key});
@@ -44,6 +45,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   late DateTime _date = widget.existing?.occurredOn ?? dateOnly(DateTime.now());
   String? _categoryId;
   List<CategoryItem> _categories = [];
+  final _recurrenceKey = GlobalKey<RecurrenceSectionState>();
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -64,6 +66,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   }
 
   List<CategoryItem> get _visible => _categories.where((item) => item.kind == _kind).toList();
+
+  CategoryItem? get _selected => _visible.where((item) => item.id == _categoryId).firstOrNull;
 
   Future<void> _loadCategories() async {
     setState(() {
@@ -144,6 +148,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             amount: amount,
             occurredOn: _date,
             note: note.isEmpty ? null : note,
+            recurrence: widget.existing == null ? _recurrenceKey.currentState?.selection.toJson() : null,
           );
       if (!mounted) return;
       notifyTransactionsChanged(ref);
@@ -287,6 +292,14 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                         trailing: const Icon(Icons.chevron_right),
                         onTap: _pickDate,
                       ),
+                      if (widget.existing == null)
+                        RecurrenceSection(
+                          key: _recurrenceKey,
+                          kind: _kind,
+                          categoryName: _selected?.name,
+                          categoryIsSystem: _selected?.isSystem ?? false,
+                          date: _date,
+                        ),
                       const SizedBox(height: 8),
                       TextFormField(
                         controller: _note,

@@ -1,11 +1,14 @@
 import calendar
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
 import httpx
 
 from app.core.time import today_local
-from tests.test_transactions import category_id, money, register
+from app.models.finance import ExpenseFrequency
+from app.services.fixed_expenses import occurrences_between
+from tests.test_transactions import category_id, money, register, tx_body
 
 
 def profile_body(income: str = "10000.00") -> dict:
@@ -186,3 +189,124 @@ async def test_overdue_item_exposes_its_payable_period(client: httpx.AsyncClient
     else:
         assert body["attention"] == "overdue"
         assert body["payable_period"] == f"{today.year:04d}-{today.month:02d}"
+
+
+def test_occurrences_clamp_short_months_and_count_weekdays() -> None:
+    monthly = SimpleNamespace(frequency=ExpenseFrequency.monthly, due_day=31, due_month=None, due_weekday=None)
+    assert occurrences_between(monthly, date(2026, 1, 31), date(2026, 4, 30)) == [
+        date(2026, 1, 31),
+        date(2026, 2, 28),
+        date(2026, 3, 31),
+        date(2026, 4, 30),
+    ]
+    weekly = SimpleNamespace(frequency=ExpenseFrequency.weekly, due_day=None, due_month=None, due_weekday=1)
+    assert occurrences_between(weekly, date(2026, 11, 1), date(2026, 11, 28)) == [
+        date(2026, 11, 2),
+        date(2026, 11, 9),
+        date(2026, 11, 16),
+        date(2026, 11, 23),
+    ]
+
+
+async def test_weekly_schedule_rejects_a_month_day(client: httpx.AsyncClient) -> None:
+    headers = await register(client, "uid-1", "hafta")
+    bills = await _expense_category(client, headers)
+    missing = await client.post(
+        "/fixed-expenses",
+        json=fixed_body(bills, frequency="weekly", due_day=None, name="Spor"),
+        headers=headers,
+    )
+    assert missing.status_code == 422
+    both = await client.post(
+        "/fixed-expenses",
+        json=fixed_body(bills, frequency="weekly", due_weekday=1, name="Spor"),
+        headers=headers,
+    )
+    assert both.status_code == 422
+    monthly = await client.post(
+        "/fixed-expenses",
+        json=fixed_body(bills, due_weekday=1),
+        headers=headers,
+    )
+    assert monthly.status_code == 422
+
+
+async def test_manual_item_is_not_recorded_on_its_own(client: httpx.AsyncClient) -> None:
+    headers = await register(client, "uid-1", "elle")
+    bills = await _expense_category(client, headers)
+    created = await client.post("/fixed-expenses", json=fixed_body(bills, name="Aidat"), headers=headers)
+    assert created.status_code == 201, created.text
+    assert created.json()["auto_record"] is False
+    txs = (await client.get("/transactions", headers=headers)).json()
+    assert txs["items"] == []
+
+
+async def test_income_recurrence_stays_out_of_the_expense_total(client: httpx.AsyncClient) -> None:
+    headers = await register(client, "uid-1", "maas")
+    bills = await _expense_category(client, headers)
+    salary = await category_id(client, headers, "income", "Maaş")
+    today = today_local()
+    due_day = min(today.day, 28)
+    expense = tx_body(bills, "100.00", today, note="Net")
+    expense["recurrence"] = {"frequency": "monthly", "due_day": due_day}
+    income = tx_body(salary, "5000.00", today, kind="income", note="Maaş")
+    income["recurrence"] = {"frequency": "monthly", "due_day": due_day}
+    assert (await client.post("/transactions", json=expense, headers=headers)).status_code == 201
+    assert (await client.post("/transactions", json=income, headers=headers)).status_code == 201
+
+    listed = (await client.get("/fixed-expenses", headers=headers)).json()
+    assert money(listed["due_total"]) == "100.00"
+    kinds = {item["name"]: item["kind"] for item in listed["items"]}
+    assert kinds == {"Net": "expense", "Maaş": "income"}
+
+
+async def test_catch_up_records_each_missed_date_once(client: httpx.AsyncClient) -> None:
+    headers = await register(client, "uid-1", "gecmis")
+    bills = await _expense_category(client, headers)
+    today = today_local()
+    start = today - timedelta(days=21)
+    weekly = tx_body(bills, "50.00", start, note="Spor")
+    weekly["recurrence"] = {"frequency": "weekly", "due_weekday": start.isoweekday()}
+    created = await client.post("/transactions", json=weekly, headers=headers)
+    assert created.status_code == 201, created.text
+
+    first = (await client.get("/transactions", headers=headers)).json()
+    expected = [(start + timedelta(days=7 * step)).isoformat() for step in range(4)]
+    assert sorted(item["occurred_on"] for item in first["items"]) == expected
+    second = (await client.get("/transactions", headers=headers)).json()
+    assert sorted(item["occurred_on"] for item in second["items"]) == expected
+
+    anchor = date(today.year, 1, 31)
+    if anchor > today:
+        anchor = date(today.year - 1, 1, 31)
+    rent = tx_body(bills, "31.00", anchor, note="Kira")
+    rent["recurrence"] = {"frequency": "monthly", "due_day": 31}
+    assert (await client.post("/transactions", json=rent, headers=headers)).status_code == 201
+    txs = (await client.get("/transactions", headers=headers)).json()
+    days = {item["occurred_on"] for item in txs["items"]}
+    february_day = date(anchor.year, 2, calendar.monthrange(anchor.year, 2)[1])
+    april_day = date(anchor.year, 4, 30)
+    if anchor < february_day <= today:
+        assert february_day.isoformat() in days
+    if anchor < april_day <= today:
+        assert april_day.isoformat() in days
+
+    yearly_day = date(today.year - 1, today.month, 1)
+    yearly = tx_body(bills, "10.00", yearly_day, note="Sigorta")
+    yearly["recurrence"] = {"frequency": "yearly", "due_month": today.month, "due_day": 1}
+    assert (await client.post("/transactions", json=yearly, headers=headers)).status_code == 201
+    after = (await client.get("/transactions", headers=headers)).json()
+    yearly_days = {item["occurred_on"] for item in after["items"] if item["note"] == "Sigorta"}
+    assert yearly_days == {yearly_day.isoformat(), date(today.year, today.month, 1).isoformat()}
+
+
+async def test_recurrence_cannot_be_added_while_editing(client: httpx.AsyncClient) -> None:
+    headers = await register(client, "uid-1", "duzenle")
+    bills = await _expense_category(client, headers)
+    today = today_local()
+    created = await client.post("/transactions", json=tx_body(bills, "20.00", today), headers=headers)
+    assert created.status_code == 201, created.text
+    body = tx_body(bills, "20.00", today)
+    body["recurrence"] = {"frequency": "weekly", "due_weekday": 1}
+    edited = await client.put(f"/transactions/{created.json()['id']}", json=body, headers=headers)
+    assert edited.status_code == 422

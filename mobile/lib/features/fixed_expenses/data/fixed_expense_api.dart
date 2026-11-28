@@ -22,20 +22,26 @@ class FixedExpenseApi {
     required String name,
     required Money amount,
     required String categoryId,
-    required int dueDay,
+    required String kind,
+    int? dueDay,
+    int? dueWeekday,
     required String frequency,
     int? dueMonth,
     required bool isActive,
+    required bool autoRecord,
   }) {
     return guardApi(() async {
       final body = {
         'name': name,
         'amount': amount.toApi(),
         'category_id': categoryId,
+        'kind': kind,
         'due_day': dueDay,
+        'due_weekday': dueWeekday,
         'frequency': frequency,
         'due_month': dueMonth,
         'is_active': isActive,
+        'auto_record': autoRecord,
       };
       final response = id == null
           ? await _dio.post<Map<String, dynamic>>('/fixed-expenses', data: body)

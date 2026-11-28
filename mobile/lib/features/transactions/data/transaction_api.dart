@@ -93,6 +93,7 @@ class TransactionApi {
     required Money amount,
     required DateTime occurredOn,
     String? note,
+    Map<String, dynamic>? recurrence,
   }) {
     return guardApi(() async {
       final body = {
@@ -101,6 +102,7 @@ class TransactionApi {
         'amount': amount.toApi(),
         'occurred_on': formatIsoDate(occurredOn),
         'note': note,
+        'recurrence': ?recurrence,
       };
       final response = id == null
           ? await _dio.post<Map<String, dynamic>>('/transactions', data: body)

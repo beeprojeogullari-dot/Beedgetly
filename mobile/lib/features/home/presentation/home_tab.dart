@@ -533,7 +533,7 @@ class _Shortcuts extends StatelessWidget {
         const SizedBox(height: 10),
         DepthButton(
           icon: Icons.event_repeat_outlined,
-          label: 'Sabit Giderler',
+          label: 'Düzenli İşlemler',
           expand: true,
           onPressed: () => context.push('/fixed-expenses'),
         ),

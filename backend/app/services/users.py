@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,7 +16,9 @@ async def username_taken(db: AsyncSession, username: str) -> bool:
     return await db.scalar(select(User.id).where(User.username == username)) is not None
 
 
-async def register(db: AsyncSession, identity: FirebaseIdentity, username: str) -> User:
+async def register(
+    db: AsyncSession, identity: FirebaseIdentity, username: str, *, commercial_messages: bool
+) -> User:
     existing = await db.scalar(select(User).where(User.firebase_uid == identity.uid))
     if existing is not None:
         if existing.username.lower() == username:
@@ -25,7 +29,16 @@ async def register(db: AsyncSession, identity: FirebaseIdentity, username: str) 
     if await username_taken(db, username):
         raise AppError(409, "username_taken", "Bu kullanıcı adı alınmış.")
 
-    user = User(firebase_uid=identity.uid, username=username, email=identity.email)
+    now = datetime.now(UTC)
+    user = User(
+        firebase_uid=identity.uid,
+        username=username,
+        email=identity.email,
+        privacy_notice_accepted_at=now,
+        explicit_consent_accepted_at=now,
+        terms_accepted_at=now,
+        commercial_messages_consent_at=now if commercial_messages else None,
+    )
     db.add(user)
     try:
         await db.flush()

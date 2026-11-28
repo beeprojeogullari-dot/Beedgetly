@@ -44,6 +44,10 @@ class User(UUIDPk, CreatedAt, Base):
     profile_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     coins: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     unlimited_coins: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false", default=False)
+    privacy_notice_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    explicit_consent_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    commercial_messages_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     profile: Mapped["UserProfile | None"] = relationship(
         back_populates="user", uselist=False, cascade="all, delete-orphan", passive_deletes=True

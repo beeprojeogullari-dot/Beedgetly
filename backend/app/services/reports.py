@@ -94,6 +94,9 @@ def _slices(
 
 
 async def summary(db: AsyncSession, user: User, period: ReportPeriod, anchor: date) -> ReportSummary:
+    from app.services.fixed_expenses import record_due_occurrences
+
+    await record_due_occurrences(db, user)
     start, end = period_bounds(period, anchor)
     buckets = _buckets(period, start, end)
     income_buckets = [_ZERO] * len(buckets)

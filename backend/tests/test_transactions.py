@@ -4,7 +4,7 @@ from decimal import Decimal
 import httpx
 
 from app.core.time import today_local
-from tests.conftest import auth
+from tests.conftest import CONSENTS, auth
 
 
 def money(value: object) -> str:
@@ -12,7 +12,9 @@ def money(value: object) -> str:
 
 
 async def register(client: httpx.AsyncClient, uid: str, username: str) -> dict[str, str]:
-    response = await client.post("/auth/register", json={"username": username}, headers=auth(uid))
+    response = await client.post(
+        "/auth/register", json={"username": username, **CONSENTS}, headers=auth(uid)
+    )
     assert response.status_code == 201, response.text
     return auth(uid)
 

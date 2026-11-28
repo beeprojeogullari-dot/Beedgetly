@@ -12,6 +12,9 @@ from app.services.advice.snapshot import build_snapshot
 
 
 async def list_achievements(db: AsyncSession, user: User, today: date) -> tuple[int, list[tuple[Achievement, bool, str | None]]]:
+    from app.services.fixed_expenses import record_due_occurrences
+
+    await record_due_occurrences(db, user)
     await grant_pending(db, user, today)
     await db.commit()
     fresh = await db.get(User, user.id)
@@ -34,7 +37,9 @@ async def list_achievements(db: AsyncSession, user: User, today: date) -> tuple[
 
 async def list_advice(db: AsyncSession, user: User, today: date) -> tuple[str, list[Advice]]:
     from app.services.advice.engine import disclaimer
+    from app.services.fixed_expenses import record_due_occurrences
 
+    await record_due_occurrences(db, user)
     rows = list(await db.scalars(select(Milestone).order_by(Milestone.order_index)))
     unlocked = set(await db.scalars(select(UserMilestone.milestone_id).where(UserMilestone.user_id == user.id)))
     open_level = 0

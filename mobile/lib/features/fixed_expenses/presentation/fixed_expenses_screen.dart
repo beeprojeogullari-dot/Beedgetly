@@ -60,7 +60,7 @@ class _FixedExpensesScreenState extends ConsumerState<FixedExpensesScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Ödendi olarak işaretle'),
-        content: Text('${item.amount.format()} tutarı ${_periodPhrase(period)} gideri olarak kaydedilir.'),
+        content: Text('${item.amount.format()} tutarı ${_periodPhrase(period)} işlemi olarak kaydedilir.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Vazgeç')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('İşaretle')),
@@ -88,7 +88,7 @@ class _FixedExpensesScreenState extends ConsumerState<FixedExpensesScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Kalemi sil'),
-        content: Text('${item.name} silinsin mi? Daha önce oluşan gider kayıtları durur.'),
+        content: Text('${item.name} silinsin mi? Daha önce oluşan kayıtlar durur.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Vazgeç')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sil')),
@@ -109,9 +109,9 @@ class _FixedExpensesScreenState extends ConsumerState<FixedExpensesScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Scaffold(
-      appBar: AppBar(title: const Text('Sabit giderler')),
+      appBar: AppBar(title: const Text('Düzenli İşlemler')),
       floatingActionButton: FloatingActionButton(
-        tooltip: 'Sabit gider ekle',
+        tooltip: 'Düzenli işlem ekle',
         onPressed: () async {
           final saved = await context.push<bool>('/fixed-expenses/new');
           if (saved == true) _load();
@@ -133,7 +133,7 @@ class _FixedExpensesScreenState extends ConsumerState<FixedExpensesScreen> {
                       if (_list!.items.isEmpty)
                         const AppEmpty(
                           icon: Icons.event_repeat_outlined,
-                          message: 'Henüz sabit gider yok. Kira, fatura veya aidat ekleyebilirsin.',
+                          message: 'Henüz düzenli işlem yok. Kira, fatura, maaş veya aidat ekleyebilirsin.',
                         )
                       else
                         for (final item in _list!.items)
@@ -157,9 +157,13 @@ class _FixedExpensesScreenState extends ConsumerState<FixedExpensesScreen> {
 
 String _periodPhrase(String period) {
   final parts = period.split('-');
-  if (parts.length != 2) return period;
+  if (parts.length < 2) return period;
   final month = int.tryParse(parts[1]);
   if (month == null || month < 1 || month > 12) return period;
+  if (parts.length == 3) {
+    final day = int.tryParse(parts[2]);
+    if (day != null) return '$day ${turkishMonths[month - 1]} ${parts[0]}';
+  }
   return '${turkishMonths[month - 1]} ${parts[0]}';
 }
 
@@ -274,7 +278,13 @@ class _ExpenseTile extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Text(item.amount.format(), style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text(
+                      item.isIncome ? '+${item.amount.format()}' : item.amount.format(),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: item.isIncome ? colors.income : null,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -287,7 +297,9 @@ class _ExpenseTile extends StatelessWidget {
                     else if (attentionLabel != null)
                       Text(attentionLabel, style: TextStyle(color: attentionColor, fontWeight: FontWeight.w600)),
                     const Spacer(),
-                    if (item.payablePeriod != null)
+                    if (item.autoRecord)
+                      Text('Otomatik', style: TextStyle(color: colors.textMuted, fontWeight: FontWeight.w600))
+                    else if (item.payablePeriod != null)
                       TextButton(
                         style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
                         onPressed: paying ? null : onPay,

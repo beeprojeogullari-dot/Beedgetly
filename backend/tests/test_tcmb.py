@@ -37,12 +37,13 @@ def _payloads() -> tuple[dict, dict, dict]:
     return fx, inflation, rate
 
 
-def test_indicators_use_latest_fx_previous_month_inflation_and_current_rate() -> None:
+def test_indicators_use_previous_close_previous_month_inflation_and_released_rate() -> None:
     fx, inflation, rate = _payloads()
     snapshot = build_indicators(fx, inflation, rate, date(2026, 10, 24))
-    assert snapshot.usd == Decimal("41.2500")
-    assert snapshot.eur == Decimal("47.8000")
-    assert snapshot.fx_date == date(2026, 10, 24)
+    # 24 October is today, and the 23rd has no price, so the close is 22 October.
+    assert snapshot.usd == Decimal("41.1000")
+    assert snapshot.eur == Decimal("47.2000")
+    assert snapshot.fx_date == date(2026, 10, 22)
     assert snapshot.inflation_percent == Decimal("2.50")
     assert snapshot.inflation_month == date(2026, 9, 1)
     assert snapshot.policy_rate == Decimal("36.00")
@@ -52,11 +53,26 @@ def test_indicators_use_latest_fx_previous_month_inflation_and_current_rate() ->
 def test_indicators_report_monthly_changes() -> None:
     fx, inflation, rate = _payloads()
     snapshot = build_indicators(fx, inflation, rate, date(2026, 10, 24))
-    assert snapshot.usd_change == Decimal("3.13")
-    assert snapshot.eur_change == Decimal("-0.42")
+    assert snapshot.usd_change == Decimal("2.75")
+    assert snapshot.eur_change == Decimal("-1.67")
     assert snapshot.rate_change == Decimal("-10.00")
     # September 2.50 against August 1.85.
     assert snapshot.inflation_change == Decimal("0.65")
+
+
+def test_unchanged_rate_stays_on_the_previous_month() -> None:
+    fx, inflation, _rate = _payloads()
+    rate = {
+        "items": [
+            {"Tarih": "15-08-2026", "TP_APIFON4": "36"},
+            {"Tarih": "15-09-2026", "TP_APIFON4": "36"},
+            {"Tarih": "23-10-2026", "TP_APIFON4": "36"},
+        ]
+    }
+    snapshot = build_indicators(fx, inflation, rate, date(2026, 10, 24))
+    assert snapshot.policy_rate == Decimal("36.00")
+    assert snapshot.rate_date == date(2026, 9, 15)
+    assert snapshot.rate_change == Decimal("0.00")
 
 
 def test_changes_are_empty_without_a_month_of_history() -> None:
@@ -123,12 +139,13 @@ async def test_indicators_route_returns_the_snapshot(client: httpx.AsyncClient, 
     response = await client.get("/reports/indicators", headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["usd"] == "41.2500"
-    assert body["eur"] == "47.8000"
+    assert body["usd"] == "41.1000"
+    assert body["eur"] == "47.2000"
+    assert body["fx_date"] == "2026-10-22"
     assert body["inflation_percent"] == "2.50"
     assert body["inflation_month"] == "2026-09-01"
     assert body["policy_rate"] == "36.00"
     assert body["rate_date"] == "2026-10-23"
-    assert body["usd_change"] == "3.13"
+    assert body["usd_change"] == "2.75"
     assert body["rate_change"] == "-10.00"
     assert body["inflation_change"] == "0.65"

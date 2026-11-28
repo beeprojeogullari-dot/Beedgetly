@@ -69,14 +69,15 @@ class Transaction(UUIDPk, CreatedAt, Base):
     amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     occurred_on: Mapped[date] = mapped_column(Date, nullable=False)
     note: Mapped[str | None] = mapped_column(String(280), nullable=True)
-    # Filled in when fixed expenses land (phase 4). No FK until that table exists.
     fixed_expense_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
-    period: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    # YYYY-MM for monthly and yearly, YYYY-MM-DD for weekly.
+    period: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
     category: Mapped[Category] = relationship(back_populates="transactions")
 
 
 class ExpenseFrequency(str, enum.Enum):
+    weekly = "weekly"
     monthly = "monthly"
     yearly = "yearly"
 
@@ -94,10 +95,11 @@ class FixedExpense(UUIDPk, CreatedAt, Base):
     __tablename__ = "fixed_expenses"
     __table_args__ = (
         CheckConstraint("amount > 0", name="ck_fixed_expenses_amount_positive"),
-        CheckConstraint("due_day BETWEEN 1 AND 31", name="ck_fixed_expenses_due_day"),
+        CheckConstraint("due_day IS NULL OR due_day BETWEEN 1 AND 31", name="ck_fixed_expenses_due_day"),
         CheckConstraint(
-            "(frequency = 'monthly' AND due_month IS NULL) OR "
-            "(frequency = 'yearly' AND due_month BETWEEN 1 AND 12)",
+            "(frequency = 'monthly' AND due_day IS NOT NULL AND due_month IS NULL AND due_weekday IS NULL) OR "
+            "(frequency = 'yearly' AND due_day IS NOT NULL AND due_month BETWEEN 1 AND 12 AND due_weekday IS NULL) OR "
+            "(frequency = 'weekly' AND due_weekday BETWEEN 1 AND 7 AND due_day IS NULL AND due_month IS NULL)",
             name="ck_fixed_expenses_schedule",
         ),
     )
@@ -107,13 +109,17 @@ class FixedExpense(UUIDPk, CreatedAt, Base):
     )
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    kind: Mapped[CategoryKind] = mapped_column(_kind_type(), nullable=False, server_default=text("'expense'"))
     category_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("categories.id", ondelete="RESTRICT"), nullable=False
     )
-    due_day: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    due_day: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     frequency: Mapped[ExpenseFrequency] = mapped_column(_frequency_type(), nullable=False)
     due_month: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    due_weekday: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    auto_record: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    last_recorded_on: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     category: Mapped[Category] = relationship()
 

@@ -28,6 +28,19 @@ class UsernameAvailability(BaseModel):
 
 class RegisterIn(BaseModel):
     username: str
+    accepted_privacy_notice: bool = Field(False, validate_default=True)
+    accepted_explicit_consent: bool = Field(False, validate_default=True)
+    accepted_terms: bool = Field(False, validate_default=True)
+    commercial_messages: bool = False
+
+    @field_validator("accepted_privacy_notice", "accepted_explicit_consent", "accepted_terms")
+    @classmethod
+    def _required_consent(cls, value: bool) -> bool:
+        if not value:
+            raise ValueError(
+                "Kayıt için Aydınlatma Metni, Açık Rıza Metni ve Kullanım Koşulları onaylanmalı."
+            )
+        return value
 
     @field_validator("username")
     @classmethod

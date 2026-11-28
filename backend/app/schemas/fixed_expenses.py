@@ -5,8 +5,8 @@ from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.finance import ExpenseFrequency
-from app.schemas.finance import CategoryOut
+from app.models.finance import CategoryKind, ExpenseFrequency
+from app.schemas.finance import CategoryOut, validate_schedule
 
 _CENT = Decimal("0.01")
 
@@ -20,10 +20,13 @@ class FixedExpenseIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     amount: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
     category_id: uuid.UUID
-    due_day: int = Field(ge=1, le=31)
+    kind: CategoryKind = CategoryKind.expense
+    due_day: int | None = Field(default=None, ge=1, le=31)
     frequency: ExpenseFrequency
     due_month: int | None = Field(default=None, ge=1, le=12)
+    due_weekday: int | None = Field(default=None, ge=1, le=7)
     is_active: bool = True
+    auto_record: bool = False
 
     @field_validator("name")
     @classmethod
@@ -40,10 +43,7 @@ class FixedExpenseIn(BaseModel):
 
     @model_validator(mode="after")
     def _schedule(self) -> "FixedExpenseIn":
-        if self.frequency == ExpenseFrequency.monthly and self.due_month is not None:
-            raise ValueError("Aylık kalemde ay seçilmez.")
-        if self.frequency == ExpenseFrequency.yearly and self.due_month is None:
-            raise ValueError("Yıllık kalemde ay seçilmeli.")
+        validate_schedule(self.frequency, self.due_day, self.due_month, self.due_weekday)
         return self
 
 
@@ -53,10 +53,13 @@ class FixedExpenseItem(BaseModel):
     id: uuid.UUID
     name: str
     amount: Decimal
-    due_day: int
+    kind: CategoryKind
+    due_day: int | None
     frequency: ExpenseFrequency
     due_month: int | None
+    due_weekday: int | None
     is_active: bool
+    auto_record: bool
     category: CategoryOut
     due_this_month: bool
     paid: bool

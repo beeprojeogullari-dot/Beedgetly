@@ -13,6 +13,7 @@ import '../../progress/data/progress_api.dart';
 import '../../transactions/data/category_style.dart';
 import '../../transactions/data/transaction_api.dart';
 import '../../transactions/data/transaction_models.dart';
+import '../../transactions/presentation/recurrence_section.dart';
 import '../data/fixed_expense_api.dart';
 import '../data/fixed_expense_models.dart';
 
@@ -22,7 +23,7 @@ class MissingFixedExpenseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sabit gider')),
+      appBar: AppBar(title: const Text('Düzenli işlem')),
       body: const AppEmpty(icon: Icons.event_repeat_outlined, message: 'Bu kalem açılamadı.'),
     );
   }
@@ -41,10 +42,13 @@ class _FixedExpenseFormScreenState extends ConsumerState<FixedExpenseFormScreen>
   final _formKey = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.existing?.name);
   late final _amount = TextEditingController(text: widget.existing?.amount.toInput());
+  late String _kind = widget.existing?.kind ?? 'expense';
   late String _frequency = widget.existing?.frequency ?? 'monthly';
   late int _dueDay = widget.existing?.dueDay ?? 1;
   late int _dueMonth = widget.existing?.dueMonth ?? DateTime.now().month;
+  late int _dueWeekday = widget.existing?.dueWeekday ?? DateTime.now().weekday;
   late bool _active = widget.existing?.isActive ?? true;
+  late bool _autoRecord = widget.existing?.autoRecord ?? false;
   String? _categoryId;
   List<CategoryItem> _categories = [];
   bool _loading = true;
@@ -65,13 +69,15 @@ class _FixedExpenseFormScreenState extends ConsumerState<FixedExpenseFormScreen>
     super.dispose();
   }
 
+  List<CategoryItem> get _visible => _categories.where((item) => item.kind == _kind).toList();
+
   Future<void> _load() async {
     try {
-      final rows = await ref.read(transactionApiProvider).categories(kind: 'expense');
+      final rows = await ref.read(transactionApiProvider).categories();
       if (!mounted) return;
       setState(() {
         _categories = rows;
-        _categoryId ??= rows.where((item) => item.name == 'Faturalar').firstOrNull?.id ?? rows.firstOrNull?.id;
+        _categoryId ??= _defaultCategory(rows);
         _loading = false;
       });
     } catch (error) {
@@ -81,6 +87,14 @@ class _FixedExpenseFormScreenState extends ConsumerState<FixedExpenseFormScreen>
         _loading = false;
       });
     }
+  }
+
+  String? _defaultCategory(List<CategoryItem> rows) {
+    final visible = rows.where((item) => item.kind == _kind);
+    if (_kind == 'expense') {
+      return visible.where((item) => item.name == 'Faturalar').firstOrNull?.id ?? visible.firstOrNull?.id;
+    }
+    return visible.where((item) => item.name == 'Maaş').firstOrNull?.id ?? visible.firstOrNull?.id;
   }
 
   Future<void> _save() async {
@@ -94,10 +108,13 @@ class _FixedExpenseFormScreenState extends ConsumerState<FixedExpenseFormScreen>
             name: _name.text.trim(),
             amount: amount,
             categoryId: _categoryId!,
-            dueDay: _dueDay,
+            kind: _kind,
+            dueDay: _frequency == 'weekly' ? null : _dueDay,
+            dueWeekday: _frequency == 'weekly' ? _dueWeekday : null,
             frequency: _frequency,
             dueMonth: _frequency == 'yearly' ? _dueMonth : null,
             isActive: _active,
+            autoRecord: _autoRecord,
           );
       if (!mounted) return;
       if (widget.existing == null) notifyProgressChanged(ref);
@@ -114,7 +131,7 @@ class _FixedExpenseFormScreenState extends ConsumerState<FixedExpenseFormScreen>
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.existing == null ? 'Sabit gider ekle' : 'Sabit gideri düzenle')),
+      appBar: AppBar(title: Text(widget.existing == null ? 'Düzenli işlem ekle' : 'Düzenli işlemi düzenle')),
       body: _loading
           ? const AppLoading()
           : _error != null
@@ -125,6 +142,22 @@ class _FixedExpenseFormScreenState extends ConsumerState<FixedExpenseFormScreen>
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                     children: [
+                      SegmentedButton<String>(
+                        style: SegmentedButton.styleFrom(side: BorderSide(color: colors.textPrimary)),
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(value: 'expense', label: Text('Gider'), icon: Icon(Icons.arrow_downward_rounded)),
+                          ButtonSegment(value: 'income', label: Text('Gelir'), icon: Icon(Icons.arrow_upward_rounded)),
+                        ],
+                        selected: {_kind},
+                        onSelectionChanged: (value) => setState(() {
+                          _kind = value.first;
+                          if (!_visible.any((item) => item.id == _categoryId)) {
+                            _categoryId = _defaultCategory(_categories);
+                          }
+                        }),
+                      ),
+                      const SizedBox(height: 16),
                       TextFormField(
                         controller: _name,
                         textCapitalization: TextCapitalization.sentences,
@@ -154,7 +187,7 @@ class _FixedExpenseFormScreenState extends ConsumerState<FixedExpenseFormScreen>
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          for (final category in _categories)
+                          for (final category in _visible)
                             InputChip(
                               avatar: Icon(categoryIcon(category.icon), size: 18, color: category.color),
                               label: Text(category.name),
@@ -164,46 +197,32 @@ class _FixedExpenseFormScreenState extends ConsumerState<FixedExpenseFormScreen>
                         ],
                       ),
                       const SizedBox(height: 16),
-                      SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(value: 'monthly', label: Text('Aylık')),
-                          ButtonSegment(value: 'yearly', label: Text('Yıllık')),
-                        ],
-                        selected: {_frequency},
-                        onSelectionChanged: (value) => setState(() => _frequency = value.first),
-                      ),
-                      const SizedBox(height: 16),
-                      DropdownButtonFormField<int>(
-                        initialValue: _dueDay,
-                        decoration: const InputDecoration(labelText: 'Ödeme günü'),
-                        items: [
-                          for (var day = 1; day <= 31; day++)
-                            DropdownMenuItem(value: day, child: Text('$day')),
-                        ],
-                        onChanged: (value) => setState(() => _dueDay = value ?? _dueDay),
-                      ),
-                      if (_frequency == 'yearly') ...[
-                        const SizedBox(height: 16),
-                        DropdownButtonFormField<int>(
-                          initialValue: _dueMonth,
-                          decoration: const InputDecoration(labelText: 'Ödeme ayı'),
-                          items: [
-                            for (var month = 1; month <= 12; month++)
-                              DropdownMenuItem(value: month, child: Text(turkishMonths[month - 1])),
-                          ],
-                          onChanged: (value) => setState(() => _dueMonth = value ?? _dueMonth),
+                      ScheduleFields(
+                        value: ScheduleValue(
+                          frequency: _frequency,
+                          dueDay: _dueDay,
+                          dueMonth: _dueMonth,
+                          dueWeekday: _dueWeekday,
                         ),
-                      ],
+                        onChanged: (value) => setState(() {
+                          _frequency = value.frequency;
+                          _dueDay = value.dueDay;
+                          _dueMonth = value.dueMonth;
+                          _dueWeekday = value.dueWeekday;
+                        }),
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Otomatik kaydet'),
+                        subtitle: const Text('Vadesi gelince işlem kendiliğinden yazılır.'),
+                        value: _autoRecord,
+                        onChanged: (value) => setState(() => _autoRecord = value),
+                      ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Aktif'),
                         value: _active,
                         onChanged: (value) => setState(() => _active = value),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        '31. gün, o ay yoksa ayın son gününe kayar.',
-                        style: TextStyle(color: colors.textMuted, fontSize: 13),
                       ),
                       const SizedBox(height: 16),
                       LoadingButton(

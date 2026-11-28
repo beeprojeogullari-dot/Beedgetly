@@ -16,18 +16,20 @@ _INFLATION = "TP.TUKFIY2025.GENEL"
 _RATE = "TP.APIFON4"
 _CACHE_TTL = timedelta(hours=6)
 _MONTH = timedelta(days=30)
-_DAILY_WINDOW = timedelta(days=45)
+_DAILY_WINDOW = timedelta(days=75)
 _UNAVAILABLE = "TCMB verisi şu an alınamadı."
 
 _cache_value: TcmbIndicators | None = None
 _cache_at: datetime | None = None
+_cache_day: date | None = None
 _lock = asyncio.Lock()
 
 
 def clear_cache() -> None:
-    global _cache_value, _cache_at
+    global _cache_value, _cache_at, _cache_day
     _cache_value = None
     _cache_at = None
+    _cache_day = None
 
 
 def _series_key(code: str) -> str:
@@ -76,6 +78,15 @@ def _latest(points: list[tuple[date, Decimal]]) -> tuple[date, Decimal]:
     if not points:
         raise ValueError("empty series")
     return points[-1]
+
+
+def _closes_before_today(
+    points: list[tuple[date, Decimal]],
+    today: date,
+) -> list[tuple[date, Decimal]]:
+    """Daily closes up to the previous day. Today's print is not a close yet."""
+    earlier = [(day, value) for day, value in points if day < today]
+    return earlier or list(points)
 
 
 def _shift_month(day: date, delta: int) -> date:
@@ -127,6 +138,25 @@ def _inflation(points: list[tuple[date, Decimal]], today: date) -> tuple[Decimal
     return change, target, None
 
 
+def _released_rate(
+    points: list[tuple[date, Decimal]],
+    today: date,
+) -> tuple[date, Decimal, Decimal | None]:
+    """Policy rate stays on the previous month until a different rate is published."""
+    usable = [(day, value) for day, value in points if day <= today]
+    if not usable:
+        raise ValueError("empty series")
+    month_start = date(today.year, today.month, 1)
+    prior = [(day, value) for day, value in usable if day < month_start]
+    current = [(day, value) for day, value in usable if day >= month_start]
+    if prior and (not current or current[-1][1] == prior[-1][1]):
+        chosen_day, chosen = prior[-1]
+    else:
+        chosen_day, chosen = usable[-1]
+    as_of = [(day, value) for day, value in usable if day <= chosen_day]
+    return chosen_day, chosen, _month_change(as_of)
+
+
 def build_indicators(
     fx_payload: dict,
     inflation_payload: dict,
@@ -134,25 +164,27 @@ def build_indicators(
     today: date,
 ) -> TcmbIndicators:
     try:
-        usd_points = _points(fx_payload, _USD)
-        eur_points = _points(fx_payload, _EUR)
-        rate_points = _points(rate_payload, _RATE)
+        usd_points = _closes_before_today(_points(fx_payload, _USD), today)
+        eur_points = _closes_before_today(_points(fx_payload, _EUR), today)
         usd_day, usd = _latest(usd_points)
         eur_day, eur = _latest(eur_points)
+        fx_day = min(usd_day, eur_day)
+        usd_day, usd = _latest([(day, value) for day, value in usd_points if day <= fx_day])
+        eur_day, eur = _latest([(day, value) for day, value in eur_points if day <= fx_day])
         inflation, inflation_month, inflation_change = _inflation(
             _points(inflation_payload, _INFLATION), today
         )
-        rate_day, rate = _latest(rate_points)
+        rate_day, rate, rate_change = _released_rate(_points(rate_payload, _RATE), today)
     except (ArithmeticError, ValueError, KeyError) as exc:
         raise AppError(502, "tcmb_unavailable", _UNAVAILABLE) from exc
     return TcmbIndicators(
-        usd_change=_month_change(usd_points),
-        eur_change=_month_change(eur_points),
-        rate_change=_month_change(rate_points),
+        usd_change=_month_change([(day, value) for day, value in usd_points if day <= fx_day]),
+        eur_change=_month_change([(day, value) for day, value in eur_points if day <= fx_day]),
+        rate_change=rate_change,
         inflation_change=inflation_change,
         usd=usd.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
         eur=eur.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
-        fx_date=max(usd_day, eur_day),
+        fx_date=fx_day,
         inflation_percent=inflation,
         inflation_month=inflation_month,
         policy_rate=rate.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
@@ -180,15 +212,20 @@ async def _get(client: httpx.AsyncClient, key: str, series: str, start: date, en
 
 
 async def current_indicators() -> TcmbIndicators:
-    global _cache_value, _cache_at
+    global _cache_value, _cache_at, _cache_day
     async with _lock:
         now = datetime.now(timezone.utc)
-        if _cache_value is not None and _cache_at is not None and now - _cache_at < _CACHE_TTL:
+        today = today_local()
+        if (
+            _cache_value is not None
+            and _cache_at is not None
+            and _cache_day == today
+            and now - _cache_at < _CACHE_TTL
+        ):
             return _cache_value
         key = settings.tcmb_evds_key.strip()
         if not key:
             raise AppError(503, "tcmb_unconfigured", "TCMB anahtarı tanımlı değil.")
-        today = today_local()
         try:
             async with httpx.AsyncClient() as client:
                 fx, inflation, rate = await asyncio.gather(
@@ -201,4 +238,5 @@ async def current_indicators() -> TcmbIndicators:
         snapshot = build_indicators(fx, inflation, rate, today)
         _cache_value = snapshot
         _cache_at = now
+        _cache_day = today
         return snapshot

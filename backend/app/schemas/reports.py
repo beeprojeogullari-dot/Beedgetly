@@ -44,6 +44,18 @@ class TcmbIndicators(BaseModel):
     inflation_change: Decimal | None = None
 
 
+class InvestmentReturn(BaseModel):
+    code: str
+    name: str
+    change: Decimal | None
+    start_date: date | None
+    end_date: date | None
+
+
+class InvestmentReturns(BaseModel):
+    items: list[InvestmentReturn]
+
+
 class ReportSummary(BaseModel):
     period: ReportPeriod
     anchor: date

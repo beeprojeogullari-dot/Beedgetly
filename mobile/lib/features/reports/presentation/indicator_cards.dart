@@ -49,7 +49,7 @@ class IndicatorBoard extends StatelessWidget {
       ),
       _MiniCard(
         title: 'Faiz',
-        subtitle: data == null ? 'Güncel' : formatDateTr(data.rateDate),
+        subtitle: data == null ? 'Geçen ay' : formatMonthTr(data.rateDate),
         value: data == null ? placeholder : '%${_percentFormat.format(data.policyRate)}',
         change: showChange ? _Change(data?.rateChange, risingIsGood: false) : null,
       ),
@@ -159,7 +159,7 @@ class _Change extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final value = percent;
-    if (value == null || value.abs() < 0.005) {
+    if (value == null) {
       return Semantics(
         container: true,
         label: 'Aylık değişim yok',
@@ -167,6 +167,17 @@ class _Change extends StatelessWidget {
         child: Text(
           '—',
           style: TextStyle(color: colors.warning, fontSize: 13, fontWeight: FontWeight.w700),
+        ),
+      );
+    }
+    if (value.abs() < 0.005) {
+      return Semantics(
+        container: true,
+        label: 'Aylık değişim yüzde sıfır',
+        excludeSemantics: true,
+        child: Text(
+          '%0,00',
+          style: TextStyle(color: colors.textMuted, fontSize: 11, fontWeight: FontWeight.w700),
         ),
       );
     }

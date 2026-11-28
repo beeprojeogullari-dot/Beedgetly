@@ -4,8 +4,8 @@ from fastapi import APIRouter, Query
 
 from app.core.db import DbSession
 from app.core.security import CurrentUser
-from app.schemas.reports import ReportPeriod, ReportSummary, TcmbIndicators
-from app.services import reports, tcmb
+from app.schemas.reports import InvestmentReturns, ReportPeriod, ReportSummary, TcmbIndicators
+from app.services import investments, reports, tcmb
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
@@ -24,3 +24,9 @@ async def report_summary(
 async def report_indicators(user: CurrentUser) -> TcmbIndicators:
     del user
     return await tcmb.current_indicators()
+
+
+@router.get("/investments", response_model=InvestmentReturns)
+async def report_investments(user: CurrentUser) -> InvestmentReturns:
+    del user
+    return await investments.current_returns()

@@ -102,5 +102,12 @@ async def client() -> AsyncIterator[httpx.AsyncClient]:
         yield c
 
 
+CONSENTS = {
+    "accepted_privacy_notice": True,
+    "accepted_explicit_consent": True,
+    "accepted_terms": True,
+}
+
+
 def auth(uid: str, email: str | None = None) -> dict[str, str]:
     return {"Authorization": f"Bearer {uid}|{email or f'{uid}@example.com'}"}
