@@ -6,6 +6,13 @@ import '../../../core/utils/dates.dart';
 import '../../../core/utils/money.dart';
 import 'habit_models.dart';
 
+class HabitLogPage {
+  const HabitLogPage({required this.items, this.nextCursor});
+
+  final List<HabitLogItem> items;
+  final String? nextCursor;
+}
+
 class HabitApi {
   HabitApi(this._dio);
 
@@ -41,7 +48,7 @@ class HabitApi {
     });
   }
 
-  Future<List<HabitLogItem>> logs({DateTime? from, DateTime? to}) {
+  Future<HabitLogPage> logs({DateTime? from, DateTime? to, String? cursor}) {
     return guardApi(() async {
       final fromText = from == null ? null : formatIsoDate(from);
       final toText = to == null ? null : formatIsoDate(to);
@@ -50,13 +57,17 @@ class HabitApi {
         queryParameters: {
           'from': ?fromText,
           'to': ?toText,
+          'cursor': ?cursor,
           'limit': 100,
         },
       );
       final items = response.data?['items'] as List? ?? const [];
-      return [
-        for (final item in items) HabitLogItem.fromJson(Map<String, dynamic>.from(item as Map)),
-      ];
+      return HabitLogPage(
+        items: [
+          for (final item in items) HabitLogItem.fromJson(Map<String, dynamic>.from(item as Map)),
+        ],
+        nextCursor: response.data?['next_cursor'] as String?,
+      );
     });
   }
 

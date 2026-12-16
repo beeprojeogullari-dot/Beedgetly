@@ -33,6 +33,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   bool _loading = true;
   bool _loadingMore = false;
   String? _error;
+  int _loadId = 0;
 
   @override
   void initState() {
@@ -45,6 +46,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Future<void> _load() async {
+    final loadId = ++_loadId;
     setState(() {
       _loading = true;
       _error = null;
@@ -53,7 +55,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       final api = ref.read(transactionApiProvider);
       final page = await api.list(from: _from, to: _to, kind: _kind, categoryId: _categoryId, limit: 30);
       final categories = await api.categories();
-      if (!mounted) return;
+      if (!mounted || loadId != _loadId) return;
       setState(() {
         _items = page.items;
         _income = page.income;
@@ -63,7 +65,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || loadId != _loadId) return;
       setState(() {
         _error = ApiException.from(error).message;
         _loading = false;
@@ -72,6 +74,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Future<void> _loadMore() async {
+    final loadId = _loadId;
     final cursor = _cursor;
     if (cursor == null || _loadingMore) return;
     setState(() => _loadingMore = true);
@@ -84,14 +87,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             limit: 30,
             cursor: cursor,
           );
-      if (!mounted) return;
+      if (!mounted || loadId != _loadId) return;
       setState(() {
         _items = [..._items, ...page.items];
         _cursor = page.nextCursor;
         _loadingMore = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || loadId != _loadId) return;
       setState(() => _loadingMore = false);
       showMessage(context, ApiException.from(error).message);
     }

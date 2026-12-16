@@ -44,12 +44,18 @@ class TcmbIndicators(BaseModel):
     inflation_change: Decimal | None = None
 
 
+class PricePoint(BaseModel):
+    date: date
+    value: Decimal
+
+
 class InvestmentReturn(BaseModel):
     code: str
     name: str
     change: Decimal | None
     start_date: date | None
     end_date: date | None
+    history: list[PricePoint] = []
 
 
 class InvestmentReturns(BaseModel):

@@ -13,7 +13,6 @@ import '../data/report_models.dart';
 import '../data/report_period.dart';
 import 'indicator_cards.dart';
 import 'investment_card.dart';
-import 'news_card.dart';
 import 'report_charts.dart';
 import 'report_choice.dart';
 
@@ -209,6 +208,9 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
             ],
           ),
           const SizedBox(height: 8),
+          if (dateOnly(summary.start) != shown.start || dateOnly(summary.end) != shown.end)
+            const SizedBox(height: 180, child: Center(child: CircularProgressIndicator()))
+          else ...[
           _TotalsCard(summary: summary),
           if (_error != null) ...[
             const SizedBox(height: 12),
@@ -255,8 +257,7 @@ class _ReportsTabState extends ConsumerState<ReportsTab> {
               child: NetLineChart(series: summary.series, netSeries: summary.netSeries),
             ),
           ],
-          const SizedBox(height: 16),
-          const NewsCard(),
+          ],
           const SizedBox(height: 16),
           InvestmentSimulation(
             returns: _investments,

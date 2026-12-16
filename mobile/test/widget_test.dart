@@ -324,8 +324,8 @@ void main() {
       const Offset(0, -1500),
     );
     await tester.pump();
-    expect(find.text('Haberler'), findsOneWidget);
-    expect(find.bySemanticsLabel('5. haber yeri'), findsOneWidget);
+    expect(find.text('Haberler'), findsNothing);
+    expect(find.text('Yatırım simülasyonu'), findsOneWidget);
     semantics.dispose();
   });
 }

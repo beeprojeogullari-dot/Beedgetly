@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/notifications/notification_service.dart';
+import '../../../core/notifications/reminder_sync.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../core/widgets/auth_scaffold.dart';
@@ -24,7 +26,7 @@ class HomeShell extends ConsumerStatefulWidget {
   ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends ConsumerState<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
   Set<String>? _seenAchievements;
 
@@ -33,9 +35,36 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    NotificationService.instance.onOpen = _openReminder;
     Future.microtask(() {
-      if (mounted) recordDailyCheckIn(context, ref);
+      if (!mounted) return;
+      recordDailyCheckIn(context, ref);
+      syncReminders(ref);
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) syncReminders(ref);
+  }
+
+  void _openReminder(String payload) {
+    if (!mounted) return;
+    switch (payload) {
+      case 'reports':
+        setState(() => _index = 1);
+      case 'fixed':
+        context.push('/fixed-expenses');
+      default:
+        context.push('/streak');
+    }
   }
 
   @override

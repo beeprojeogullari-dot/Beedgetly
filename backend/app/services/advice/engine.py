@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from app.services.advice.templates import DAILY_TIPS, DISCLAIMER, LITERACY_NOTES, TEMPLATES
+from app.services.advice.templates import CATALOG, DAILY_TIPS, DISCLAIMER, LITERACY_NOTES, TEMPLATES
 
 _CENT = Decimal("0.01")
 
@@ -94,6 +94,9 @@ def render(snapshot: Snapshot, open_level: int, locked_names: list[tuple[int, st
                 locked=True,
             )
         )
+    items.extend(
+        Advice(code, 0, "info", title, body, False) for code, title, body in CATALOG
+    )
     return items
 
 

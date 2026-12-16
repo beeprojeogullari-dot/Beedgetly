@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/notifications/reminder_sync.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_empty.dart';
 import '../../../core/widgets/app_state.dart';
@@ -44,6 +45,7 @@ class _FixedExpensesScreenState extends ConsumerState<FixedExpensesScreen> {
         _list = list;
         _loading = false;
       });
+      syncReminders(ref, force: true);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -117,6 +119,13 @@ class _FixedExpensesScreenState extends ConsumerState<FixedExpensesScreen> {
                 fontWeight: FontWeight.w700,
               ),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Takvim',
+            onPressed: () => context.push('/fixed-expenses/calendar'),
+            icon: const Icon(Icons.calendar_month_outlined),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         tooltip: 'Düzenli işlem ekle',

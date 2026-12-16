@@ -9,8 +9,25 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_state.dart';
 import '../../../core/widgets/card_heading.dart';
 import '../../../core/widgets/glow_card.dart';
+import '../../fixed_expenses/data/fixed_expense_api.dart';
+import '../../fixed_expenses/domain/occurrences.dart';
+import '../../profile/data/account_api.dart';
 import '../data/progress_api.dart';
 import '../data/progress_models.dart';
+import '../domain/income_group.dart';
+
+/// Coin ile açma duruyor; bu bayrak kartlarda kilit ve fiyat göstermez.
+const kAdvicesFree = true;
+
+final incomeGroupProvider = FutureProvider<IncomeGroupResult?>((ref) async {
+  final profile = await ref.watch(accountApiProvider).profile();
+  final expenses = await ref.watch(fixedExpenseApiProvider).list();
+  final active = expenses.items.where((item) => item.isActive && !item.isIncome);
+  final monthly = active.isEmpty
+      ? null
+      : active.fold<double>(0, (sum, item) => sum + monthlyEquivalentKurus(item)) / 100;
+  return resolveIncomeGroup(netIncome: profile.monthlyIncome.kurus / 100, monthlyFixedExpenses: monthly);
+});
 
 class AdviceScreen extends ConsumerWidget {
   const AdviceScreen({super.key});
@@ -19,7 +36,7 @@ class AdviceScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final advice = ref.watch(adviceProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Tavsiyeler')),
+      appBar: AppBar(title: const Text('Tüm Tavsiyeler')),
       body: advice.when(
         loading: () => const AppLoading(),
         error: (error, _) => AppErrorView(
@@ -29,9 +46,15 @@ class AdviceScreen extends ConsumerWidget {
         data: (list) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
+            const _IncomeGroupCard(),
+            const SizedBox(height: 12),
             for (final item in list.items) ...[
-              item.locked ? _LockedAdviceCard(item: item) : _AdviceCard(item: item),
-              const SizedBox(height: 12),
+              if (kAdvicesFree && item.locked)
+                const SizedBox.shrink()
+              else ...[
+                item.locked ? _LockedAdviceCard(item: item) : _AdviceCard(item: item),
+                const SizedBox(height: 12),
+              ],
             ],
             Text(
               list.disclaimer,
@@ -40,6 +63,57 @@ class AdviceScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _IncomeGroupCard extends ConsumerWidget {
+  const _IncomeGroupCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
+    final group = ref.watch(incomeGroupProvider);
+    return group.when(
+      loading: () => const GlowCard(child: SizedBox(height: 72, child: AppLoading(size: 72))),
+      error: (error, _) => GlowCard(
+        child: Text(ApiException.from(error).message, style: TextStyle(color: colors.textMuted)),
+      ),
+      data: (result) {
+        if (result == null) {
+          return GlowCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Gelir grubun', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 6),
+                const Text('Gelir bilgini profilden ekle'),
+              ],
+            ),
+          );
+        }
+        final rate = result.savingsRate;
+        final percent = rate == null ? null : (rate * 100).round();
+        return GlowCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(result.group.name, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text('SES ${result.group.ses}', style: TextStyle(color: colors.textMuted)),
+              const SizedBox(height: 8),
+              Text("Türkiye'de nüfusun yaklaşık %${result.group.populationPercent.toStringAsFixed(0)}'si bu grupta"),
+              const SizedBox(height: 8),
+              Text(
+                result.isEstimated
+                    ? 'Tahmini. Sabit giderlerini girdiğinde grubun kesinleşir.'
+                    : 'Hesaplandı. Net tasarruf oranın: %$percent',
+                style: TextStyle(color: result.isEstimated ? colors.warning : colors.income, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -7,14 +7,17 @@ import httpx
 from app.core.config import settings
 from app.core.errors import AppError
 from app.core.time import today_local
-from app.schemas.reports import InvestmentReturn, InvestmentReturns
+from app.schemas.reports import InvestmentReturn, InvestmentReturns, PricePoint
 from app.services.tcmb import _decimal, _get, _percent, _points
 
 _USD = "TP.DK.USD.S.YTL"
 _EUR = "TP.DK.EUR.S.YTL"
 _BIST = "TP.MK.F.BILESIK"
-# Troy-ounce gold priced in TRY. The yearly percent matches gram gold.
-_GOLD_SYMBOL = "PAXGTRY"
+# Borsa İstanbul closing prices, published by EVDS in TRY per kilogram.
+_GOLD = "TP.ALTINPIYASA.KAP02"
+_SILVER = "TP.GUMUSPIYASA.KAP02"
+_GRAMS_PER_KILO = Decimal(1000)
+# Bitcoin is the only series taken from Binance.
 _BTC_SYMBOL = "BTCTRY"
 _KLINES_URL = "https://api.binance.com/api/v3/klines"
 _CACHE_TTL = timedelta(hours=6)
@@ -68,6 +71,48 @@ def _safe_points(payload: dict | None, code: str) -> list[tuple[date, Decimal]] 
         return None
 
 
+def month_end_closes(
+    points: list[tuple[date, Decimal]],
+    today: date,
+    count: int = 12,
+) -> list[tuple[date, Decimal]]:
+    """Last close of each of the last `count` completed months.
+
+    The open month is left out. Its close is added when the next month begins.
+    """
+    year, month = today.year, today.month - 1
+    if month == 0:
+        year -= 1
+        month = 12
+    months: list[tuple[int, int]] = []
+    for _ in range(count):
+        months.append((year, month))
+        month -= 1
+        if month == 0:
+            year -= 1
+            month = 12
+    months.reverse()
+    by_month: dict[tuple[int, int], tuple[date, Decimal]] = {}
+    for day, value in points:
+        current = by_month.get((day.year, day.month))
+        if current is None or day >= current[0]:
+            by_month[(day.year, day.month)] = (day, value)
+    return [by_month[key] for key in months if key in by_month]
+
+
+def per_gram(points: list[tuple[date, Decimal]] | None) -> list[tuple[date, Decimal]] | None:
+    """EVDS precious-metal closes are TRY per kilogram. The chart shows TRY per gram."""
+    if points is None:
+        return None
+    return [(day, (value / _GRAMS_PER_KILO).quantize(Decimal("0.01"))) for day, value in points]
+
+
+def _history(points: list[tuple[date, Decimal]] | None, today: date) -> list[PricePoint]:
+    if not points:
+        return []
+    return [PricePoint(date=day, value=value) for day, value in month_end_closes(points, today)]
+
+
 def _item(
     code: str,
     name: str,
@@ -75,9 +120,16 @@ def _item(
     today: date,
 ) -> InvestmentReturn:
     if points is None:
-        return InvestmentReturn(code=code, name=name, change=None, start_date=None, end_date=None)
+        return InvestmentReturn(code=code, name=name, change=None, start_date=None, end_date=None, history=[])
     change, start, end = year_change(points, today)
-    return InvestmentReturn(code=code, name=name, change=change, start_date=start, end_date=end)
+    return InvestmentReturn(
+        code=code,
+        name=name,
+        change=change,
+        start_date=start,
+        end_date=end,
+        history=_history(points, today),
+    )
 
 
 def build_returns(
@@ -86,6 +138,7 @@ def build_returns(
     bist_payload: dict | None,
     btc_points: list[tuple[date, Decimal]] | None,
     today: date,
+    silver_points: list[tuple[date, Decimal]] | None = None,
 ) -> InvestmentReturns:
     fx_usd = _safe_points(fx_payload, _USD)
     fx_eur = _safe_points(fx_payload, _EUR)
@@ -94,6 +147,7 @@ def build_returns(
             _item("usd", "Dolar", fx_usd, today),
             _item("eur", "Euro", fx_eur, today),
             _item("gold", "Altın", gold_points, today),
+            _item("silver", "Gümüş", silver_points, today),
             _item("btc", "Bitcoin", btc_points, today),
             _item("bist", "BIST 100", _safe_points(bist_payload, _BIST), today),
         ]
@@ -174,13 +228,20 @@ async def current_returns() -> InvestmentReturns:
             raise AppError(503, "tcmb_unconfigured", "TCMB anahtarı tanımlı değil.")
         start = today - _WINDOW
         async with httpx.AsyncClient() as client:
-            fx, gold, bist, btc = await asyncio.gather(
+            fx, metals, bist, btc = await asyncio.gather(
                 _optional_series(client, key, f"{_USD}-{_EUR}", start, today),
-                _klines(client, _GOLD_SYMBOL, start, today),
+                _optional_series(client, key, f"{_GOLD}-{_SILVER}", start, today),
                 _optional_series(client, key, _BIST, start, today),
                 _klines(client, _BTC_SYMBOL, start, today),
             )
-        snapshot = build_returns(fx, gold, bist, btc, today)
+        snapshot = build_returns(
+            fx,
+            per_gram(_safe_points(metals, _GOLD)),
+            bist,
+            btc,
+            today,
+            per_gram(_safe_points(metals, _SILVER)),
+        )
         _cache_value = snapshot
         _cache_at = now
         _cache_day = today

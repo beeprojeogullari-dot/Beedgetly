@@ -37,5 +37,61 @@ TEMPLATES: dict[str, str] = {
 }
 
 
+# Ten general notes. No product names; the guardrail test scans every string.
+CATALOG: tuple[tuple[str, str, str], ...] = (
+    (
+        "tip-buffer",
+        "Acil durum birikimi",
+        "Zorunlu giderlerinin birkaç aylık karşılığını ayrı bir yerde tut. Beklenmedik bir masraf çıktığında önce bu tutara başvurursun. Ne kadar ayıracağını kendi giderine göre sen belirle.",
+    ),
+    (
+        "tip-split",
+        "Geliri üçe ayır",
+        "Gelirini ihtiyaç, istek ve kenara ayırma diye üçe bölmeyi dene. 50, 30 ve 20 bir başlangıç oranıdır. Kendi gelirin yetmiyorsa oranları kaydır; önemli olan üçünü de görünür tutmak.",
+    ),
+    (
+        "tip-pay-yourself",
+        "Önce ayır, sonra harca",
+        "Maaş yatınca önce kenara koymak istediğin tutarı ayır. Kalan parayla harcamanı planlamak, ay sonunda ne kaldığına bakmaktan daha düzenli bir yol. Ayırdığın tutar küçük de olsa düzenli olsun.",
+    ),
+    (
+        "tip-card",
+        "Asgari ödemeyle yetinme",
+        "Kart borcunda yalnız asgari tutarı ödemek, borcun daha uzun süre faiz biriktirmesine yol açar. Ödeyebildiğin kadarını, en azından asgarinin üstünü kapatmaya çalış. Yeni harcamayı borç kapanmadan eklememek işi kolaylaştırır.",
+    ),
+    (
+        "tip-debt",
+        "Borçları sırayla kapat",
+        "Birden fazla borcun varsa tek bir sıraya koy. Ya en küçük bakiyeyi kapatıp hız al ya da faizi yüksek olanı öne al. Hepsine birden az az dağılmak, hangisinin bittiğini gizler.",
+    ),
+    (
+        "tip-repeat",
+        "Tekrarlayan ödemeleri gözden geçir",
+        "Her ay kendiliğinden çıkan abonelik ve benzeri ödemeleri ayda bir listele. Kullanmadığın hizmeti kapatmak, aynı tutarı kenara koymuş kadar yer açar. Yeni bir tekrarlayan ödeme eklemeden önce eskisini azalt.",
+    ),
+    (
+        "tip-wait",
+        "Almadan önce bir gün bekle",
+        "Plansız bir alışverişi bir gün ertele. Süre dolunca hâlâ istiyorsan al. Dürtüyle alınan şeylerin çoğu bu kısa bekleyişte önemini kaybeder. Listeyle çıkmak da aynı işe yarar.",
+    ),
+    (
+        "tip-bills",
+        "Faturaları son güne bırakma",
+        "Son güne kalan fatura gecikme bedeli doğurabilir. Ödeme gününü bir hatırlatmayla eşleştirmek bu bedeli önler. Otomatik ödeme kullanıyorsan hesabında o gün yeterli tutar olsun.",
+    ),
+    (
+        "tip-compare",
+        "Büyük alımda fiyatı karşılaştır",
+        "Yüksek tutarlı bir alımda birkaç fiyatı yan yana koy. Aynı ürünün kampanya dönemini beklemek daha düşük bir tutarla almanı sağlayabilir. Acele karar, karşılaştırma fırsatını kapatır.",
+    ),
+    (
+        "tip-track",
+        "Gelir ve gideri düzenli kaydet",
+        "Küçük tutarları da yazmak, ayın nereye gittiğini görünür kılar. Haftada bir özete bakmak, sapmayı ay sonunda değil erkenden gösterir. Takip ettiğin harcamayı yönetmek daha kolaydır.",
+    ),
+)
+
+
 def scanned_texts() -> list[str]:
-    return [DISCLAIMER, *DAILY_TIPS, *LITERACY_NOTES, *TEMPLATES.values()]
+    catalog = [part for row in CATALOG for part in row[1:]]
+    return [DISCLAIMER, *DAILY_TIPS, *LITERACY_NOTES, *TEMPLATES.values(), *catalog]

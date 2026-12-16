@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -83,6 +84,14 @@ class _InvestmentSimulationState extends State<InvestmentSimulation> {
             ),
             const SizedBox(height: 16),
             _ReturnCard(item: selected!),
+            const SizedBox(height: 16),
+            _HistoryChart(item: selected, loading: widget.loading, failed: widget.error != null, onRetry: widget.onRetry),
+            const SizedBox(height: 8),
+            Text(
+              'Yatırım tavsiyesi değildir.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.textMuted, fontSize: 12),
+            ),
           ],
           if (widget.error != null && items.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -155,6 +164,93 @@ class _ReturnCard extends StatelessWidget {
             Text(dates, style: TextStyle(color: colors.textMuted, fontSize: 13)),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _HistoryChart extends StatelessWidget {
+  const _HistoryChart({required this.item, required this.loading, required this.failed, required this.onRetry});
+
+  final InvestmentReturn item;
+  final bool loading;
+  final bool failed;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final history = item.history;
+    if (loading && history.isEmpty) {
+      return const SizedBox(height: 160, child: Center(child: CircularProgressIndicator()));
+    }
+    if (history.length < 2) {
+      return Column(
+        children: [
+          Text(
+            failed ? 'Aylık veri alınamadı.' : 'Bu varlık için aylık veri yok.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: colors.textMuted),
+          ),
+          if (failed) TextButton(onPressed: onRetry, child: const Text('Tekrar dene')),
+        ],
+      );
+    }
+    final spots = [for (var i = 0; i < history.length; i++) FlSpot(i.toDouble(), history[i].value)];
+    final minY = spots.map((spot) => spot.y).reduce((a, b) => a < b ? a : b);
+    final maxY = spots.map((spot) => spot.y).reduce((a, b) => a > b ? a : b);
+    final pad = (maxY - minY).abs() < 0.01 ? (maxY == 0 ? 1.0 : maxY * 0.05) : (maxY - minY) * 0.12;
+    return SizedBox(
+      height: 180,
+      child: LineChart(
+        LineChartData(
+          minY: minY - pad,
+          maxY: maxY + pad,
+          gridData: const FlGridData(show: false),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 22,
+                interval: 1,
+                getTitlesWidget: (value, meta) {
+                  final index = value.round();
+                  if (index < 0 || index >= history.length || index != value) return const SizedBox.shrink();
+                  if (history.length > 6 && index.isOdd) return const SizedBox.shrink();
+                  return Text(
+                    _shortMonths[history[index].date.month - 1],
+                    style: TextStyle(color: colors.textMuted, fontSize: 10),
+                  );
+                },
+              ),
+            ),
+          ),
+          lineTouchData: LineTouchData(
+            touchTooltipData: LineTouchTooltipData(
+              getTooltipItems: (touched) => [
+                for (final spot in touched)
+                  LineTooltipItem(
+                    '${_shortMonths[history[spot.x.round()].date.month - 1]}  ${NumberFormat.decimalPatternDigits(locale: 'tr_TR', decimalDigits: 2).format(spot.y)} ₺',
+                    const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                  ),
+              ],
+            ),
+          ),
+          lineBarsData: [
+            LineChartBarData(
+              spots: spots,
+              isCurved: true,
+              color: const Color(0xFFFFC513),
+              barWidth: 3,
+              dotData: const FlDotData(show: false),
+              belowBarData: BarAreaData(show: true, color: const Color(0x33FFC513)),
+            ),
+          ],
+        ),
       ),
     );
   }

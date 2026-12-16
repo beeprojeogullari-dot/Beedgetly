@@ -6,6 +6,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/app_state.dart';
+import '../../../core/widgets/auth_scaffold.dart';
 import '../../reports/data/report_models.dart';
 import '../../transactions/data/category_style.dart';
 import '../data/habit_api.dart';
@@ -23,9 +24,13 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   HabitChartPeriod _period = HabitChartPeriod.day;
   DateTime _anchor = dateOnly(DateTime.now());
   HabitSummary? _summary;
+  HabitChartPeriod? _loadedPeriod;
+  DateTime? _loadedAnchor;
   List<HabitLogItem> _logs = [];
-  bool _loading = true;
+  String? _logCursor;
+  bool _loadingMore = false;
   String? _error;
+  int _loadId = 0;
 
   @override
   void initState() {
@@ -33,32 +38,60 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     Future.microtask(_load);
   }
 
+  bool get _fresh =>
+      _summary != null && _loadedPeriod == _period && _loadedAnchor != null && dateOnly(_loadedAnchor!) == dateOnly(_anchor);
+
   Future<void> _load() async {
-    setState(() {
-      _loading = _summary == null;
-      _error = null;
-    });
+    final loadId = ++_loadId;
+    final period = _period;
+    final anchor = _anchor;
+    setState(() => _error = null);
     try {
       final api = ref.read(habitApiProvider);
-      final summary = await api.summary(period: _period, anchor: _anchor);
+      final summary = await api.summary(period: period, anchor: anchor);
       final logs = await api.logs(from: summary.start, to: summary.end);
-      if (!mounted) return;
+      if (!mounted || loadId != _loadId) return;
       setState(() {
         _summary = summary;
-        _logs = logs;
-        _loading = false;
+        _loadedPeriod = period;
+        _loadedAnchor = anchor;
+        _logs = logs.items;
+        _logCursor = logs.nextCursor;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || loadId != _loadId) return;
       setState(() {
         _error = ApiException.from(error).message;
-        _loading = false;
       });
     }
   }
 
+  Future<void> _loadMoreLogs() async {
+    final cursor = _logCursor;
+    final summary = _summary;
+    if (cursor == null || summary == null || _loadingMore) return;
+    final loadId = _loadId;
+    setState(() => _loadingMore = true);
+    try {
+      final logs = await ref.read(habitApiProvider).logs(from: summary.start, to: summary.end, cursor: cursor);
+      if (!mounted || loadId != _loadId) return;
+      setState(() {
+        _logs = [..._logs, ...logs.items];
+        _logCursor = logs.nextCursor;
+        _loadingMore = false;
+      });
+    } catch (error) {
+      if (!mounted || loadId != _loadId) return;
+      setState(() => _loadingMore = false);
+      showMessage(context, ApiException.from(error).message);
+    }
+  }
+
   void _shift(int delta) {
-    setState(() => _anchor = _shiftAnchor(_period, _anchor, delta));
+    setState(() {
+      _anchor = _shiftAnchor(_period, _anchor, delta);
+      _error = null;
+    });
     _load();
   }
 
@@ -66,6 +99,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final today = dateOnly(DateTime.now());
+    final fresh = _fresh;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -94,9 +128,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
         },
         child: const Icon(Icons.add),
       ),
-      body: _loading
+      body: !fresh && _error == null
           ? const AppLoading()
-          : _error != null && _summary == null
+          : !fresh && _error != null
               ? AppErrorView(message: _error!, onRetry: _load)
               : RefreshIndicator(
                   onRefresh: _load,
@@ -112,7 +146,10 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                         ],
                         selected: {_period},
                         onSelectionChanged: (value) {
-                          setState(() => _period = value.first);
+                          setState(() {
+                            _period = value.first;
+                            _error = null;
+                          });
                           _load();
                         },
                       ),
@@ -171,6 +208,14 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                               if (saved == true) _load();
                             },
                           ),
+                      if (_logCursor != null)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: _loadingMore ? null : _loadMoreLogs,
+                            child: Text(_loadingMore ? 'Yükleniyor…' : 'Daha fazla kayıt'),
+                          ),
+                        ),
                       if (_error != null) Text(_error!, style: TextStyle(color: colors.expense)),
                     ],
                   ),

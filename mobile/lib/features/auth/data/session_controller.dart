@@ -24,6 +24,13 @@ class SessionController extends ChangeNotifier {
     _sub = firebase.authStateChanges().listen(_onAuthChanged);
   }
 
+  /// Local demo session. No Firebase account and no server.
+  SessionController.ready({required AccountApi api, required Me me})
+      : _auth = null,
+        _api = api,
+        _status = SessionStatus.ready,
+        _me = me;
+
   final FirebaseAuth? _auth;
   final AccountApi _api;
   StreamSubscription<User?>? _sub;
@@ -93,6 +100,12 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> signIn(String email, String password) async {
+    if (_auth == null) {
+      _pendingWelcome = true;
+      _applyMe(await _api.me());
+      await RememberedEmail.save(email.trim());
+      return;
+    }
     final address = email.trim();
     // Set before Firebase fires authStateChanges, which may reach ready first.
     _pendingWelcome = true;
@@ -113,6 +126,12 @@ class SessionController extends ChangeNotifier {
     required String username,
     required bool commercialMessages,
   }) async {
+    if (_auth == null) {
+      _pendingWelcome = true;
+      _applyMe(await _api.register(username, commercialMessages: commercialMessages));
+      await RememberedEmail.save(email.trim());
+      return;
+    }
     _signingUp = true;
     _pendingWelcome = true;
     try {
@@ -142,8 +161,14 @@ class SessionController extends ChangeNotifier {
     _applyMe(await _api.register(username, commercialMessages: commercialMessages));
   }
 
-  Future<void> sendPasswordReset(String email) =>
-      _firebase.sendPasswordResetEmail(email: email.trim());
+  Future<void> sendPasswordReset(String email) {
+    if (_auth == null) {
+      return Future.error(
+        const ApiException(code: 'offline', message: 'Çevrimdışı denemede parola sıfırlama yok.'),
+      );
+    }
+    return _firebase.sendPasswordResetEmail(email: email.trim());
+  }
 
   void setCoins(int coins) {
     final current = _me;
@@ -172,12 +197,20 @@ class SessionController extends ChangeNotifier {
 
   Future<void> signOut() async {
     _pendingWelcome = false;
+    if (_auth == null) {
+      _set(SessionStatus.signedOut);
+      return;
+    }
     await _firebase.signOut();
   }
 
   Future<void> deleteAccount() async {
     await _api.deleteMe();
     await RememberedEmail.clear();
+    if (_auth == null) {
+      _set(SessionStatus.signedOut);
+      return;
+    }
     await _firebase.signOut();
   }
 

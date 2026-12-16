@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/notifications/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_state.dart';
 import '../../../core/widgets/auth_scaffold.dart';
-import '../../../core/widgets/coin_amount.dart';
 import '../../market/data/market_api.dart';
 import '../../market/data/market_models.dart';
 import '../../market/presentation/market_style.dart';
@@ -40,6 +40,7 @@ class ProfileTab extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
 
     try {
+      await NotificationService.instance.cancelAll();
       await ref.read(sessionProvider).deleteAccount();
     } on ApiException catch (e) {
       if (context.mounted) showMessage(context, e.message);
@@ -74,15 +75,7 @@ class ProfileTab extends ConsumerWidget {
               textAlign: TextAlign.center,
               style: text.bodyMedium?.copyWith(color: colors.textMuted),
             ),
-            const SizedBox(height: 8),
-            Center(
-              child: CoinAmount(
-                me.coins,
-                iconSize: 35,
-                style: text.titleMedium?.copyWith(color: colors.primary, fontWeight: FontWeight.w700),
-              ),
-            ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             _Cosmetics(inventory: ref.watch(inventoryProvider).asData?.value),
             const SizedBox(height: 24),
             Card(
@@ -112,7 +105,10 @@ class ProfileTab extends ConsumerWidget {
                   ListTile(
                     leading: const Icon(Icons.logout),
                     title: const Text('Çıkış yap'),
-                    onTap: session.signOut,
+                    onTap: () async {
+                      await NotificationService.instance.cancelAll();
+                      await session.signOut();
+                    },
                   ),
                 ],
               ),

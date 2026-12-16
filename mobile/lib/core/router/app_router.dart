@@ -9,6 +9,7 @@ import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/fixed_expenses/data/fixed_expense_models.dart';
 import '../../features/fixed_expenses/presentation/fixed_expense_form_screen.dart';
+import '../../features/fixed_expenses/presentation/fixed_expense_calendar_screen.dart';
 import '../../features/fixed_expenses/presentation/fixed_expenses_screen.dart';
 import '../../features/habits/data/habit_models.dart';
 import '../../features/habits/presentation/habit_log_form_screen.dart';
@@ -75,6 +76,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             },
           ),
           GoRoute(path: 'fixed-expenses', builder: (context, state) => const FixedExpensesScreen()),
+          GoRoute(path: 'fixed-expenses/calendar', builder: (context, state) => const FixedExpenseCalendarScreen()),
           GoRoute(path: 'fixed-expenses/new', builder: (context, state) => const FixedExpenseFormScreen()),
           GoRoute(
             path: 'fixed-expenses/:id',

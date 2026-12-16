@@ -17,17 +17,25 @@ class AppTheme {
       scaffoldBackgroundColor: colors.backgroundGradient == null ? colors.background : Colors.transparent,
     );
 
-    final body = GoogleFonts.sourceSerif4TextTheme(base.textTheme);
-    TextStyle? serif(TextStyle? style) => GoogleFonts.playfairDisplay(textStyle: style);
-    final textTheme = body
+    final inter = GoogleFonts.interTextTheme(base.textTheme);
+    TextStyle? weight(TextStyle? style, FontWeight fontWeight) => style?.copyWith(fontWeight: fontWeight);
+    final textTheme = inter
         .copyWith(
-          displayLarge: serif(body.displayLarge),
-          displayMedium: serif(body.displayMedium),
-          displaySmall: serif(body.displaySmall),
-          headlineLarge: serif(body.headlineLarge),
-          headlineMedium: serif(body.headlineMedium),
-          headlineSmall: serif(body.headlineSmall),
-          titleLarge: serif(body.titleLarge),
+          displayLarge: weight(inter.displayLarge, FontWeight.w700),
+          displayMedium: weight(inter.displayMedium, FontWeight.w700),
+          displaySmall: weight(inter.displaySmall, FontWeight.w700),
+          headlineLarge: weight(inter.headlineLarge, FontWeight.w700),
+          headlineMedium: weight(inter.headlineMedium, FontWeight.w700),
+          headlineSmall: weight(inter.headlineSmall, FontWeight.w700),
+          titleLarge: weight(inter.titleLarge, FontWeight.w700),
+          titleMedium: weight(inter.titleMedium, FontWeight.w700),
+          titleSmall: weight(inter.titleSmall, FontWeight.w600),
+          bodyLarge: weight(inter.bodyLarge, FontWeight.w500),
+          bodyMedium: weight(inter.bodyMedium, FontWeight.w500),
+          bodySmall: weight(inter.bodySmall, FontWeight.w500),
+          labelLarge: weight(inter.labelLarge, FontWeight.w600),
+          labelMedium: weight(inter.labelMedium, FontWeight.w600),
+          labelSmall: weight(inter.labelSmall, FontWeight.w600),
         )
         .apply(
           bodyColor: colors.textPrimary,

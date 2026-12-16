@@ -32,11 +32,13 @@ class HomeTab extends ConsumerStatefulWidget {
 class _HomeTabState extends ConsumerState<HomeTab> {
   late DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   TransactionPage? _monthPage;
+  DateTime? _loadedMonth;
   TransactionPage? _previousMonth;
   TransactionPage? _recent;
   List<DayTotal>? _week;
   String? _error;
   bool _loading = true;
+  int _loadId = 0;
 
   @override
   void initState() {
@@ -52,6 +54,8 @@ class _HomeTabState extends ConsumerState<HomeTab> {
   bool get _canGoBack => _month.year > 2000 || _month.month > 1;
 
   Future<void> _load() async {
+    final loadId = ++_loadId;
+    final month = DateTime(_month.year, _month.month);
     setState(() {
       _loading = true;
       _error = null;
@@ -59,7 +63,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
     try {
       final api = ref.read(transactionApiProvider);
       final today = dateOnly(DateTime.now());
-      final start = DateTime(_month.year, _month.month);
+      final start = month;
       final endOfMonth = DateTime(_month.year, _month.month + 1, 0);
       final end = endOfMonth.isAfter(today) ? today : endOfMonth;
       final weekStart = today.subtract(const Duration(days: 6));
@@ -71,16 +75,17 @@ class _HomeTabState extends ConsumerState<HomeTab> {
         api.list(from: weekStart, to: today, limit: 100),
         api.list(from: previousStart, to: previousEnd, limit: 1),
       ]);
-      if (!mounted) return;
+      if (!mounted || loadId != _loadId) return;
       setState(() {
         _monthPage = results[0];
+        _loadedMonth = start;
         _recent = results[1];
         _week = buildDailySeries(results[2].items, weekStart, today);
         _previousMonth = results[3];
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || loadId != _loadId) return;
       setState(() {
         _error = ApiException.from(error).message;
         _loading = false;
@@ -89,7 +94,11 @@ class _HomeTabState extends ConsumerState<HomeTab> {
   }
 
   void _shiftMonth(int delta) {
-    setState(() => _month = DateTime(_month.year, _month.month + delta));
+    setState(() {
+      _month = DateTime(_month.year, _month.month + delta);
+      _loading = true;
+      _error = null;
+    });
     _load();
   }
 
@@ -102,8 +111,9 @@ class _HomeTabState extends ConsumerState<HomeTab> {
       }
     });
 
-    if (_loading && _monthPage == null) return const AppLoading();
-    if (_error != null && _monthPage == null) {
+    final monthMatches = _loadedMonth != null && _loadedMonth!.year == _month.year && _loadedMonth!.month == _month.month;
+    if (_loading && (_monthPage == null || !monthMatches)) return const AppLoading();
+    if (_error != null && (_monthPage == null || !monthMatches)) {
       return AppErrorView(message: _error!, onRetry: _load);
     }
 
@@ -562,6 +572,13 @@ class _Shortcuts extends StatelessWidget {
           label: 'Seri',
           expand: true,
           onPressed: () => context.push('/streak'),
+        ),
+        const SizedBox(height: 10),
+        DepthButton(
+          icon: Icons.lightbulb_outline,
+          label: 'Tavsiyeler',
+          expand: true,
+          onPressed: () => context.push('/advice'),
         ),
       ],
     );

@@ -179,6 +179,11 @@ class _HabitLogFormScreenState extends ConsumerState<HabitLogFormScreen> {
                       child: ListView(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                         children: [
+                          Text(
+                            'Bu kayıt günlük, haftalık ve aylık takibe birlikte yansır.',
+                            style: TextStyle(color: colors.textMuted),
+                          ),
+                          const SizedBox(height: 16),
                           Text('Tür', style: Theme.of(context).textTheme.titleSmall),
                           const SizedBox(height: 8),
                           Wrap(

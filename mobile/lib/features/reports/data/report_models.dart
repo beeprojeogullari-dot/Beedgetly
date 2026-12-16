@@ -179,6 +179,18 @@ class MarketSnapshot {
       );
 }
 
+class PricePoint {
+  const PricePoint({required this.date, required this.value});
+
+  final DateTime date;
+  final double value;
+
+  factory PricePoint.fromJson(Map<String, dynamic> json) => PricePoint(
+        date: parseIsoDate(json['date'] as String),
+        value: double.parse(json['value'].toString()),
+      );
+}
+
 class InvestmentReturn {
   const InvestmentReturn({
     required this.code,
@@ -186,6 +198,7 @@ class InvestmentReturn {
     required this.change,
     required this.startDate,
     required this.endDate,
+    this.history = const [],
   });
 
   final String code;
@@ -193,6 +206,7 @@ class InvestmentReturn {
   final double? change;
   final DateTime? startDate;
   final DateTime? endDate;
+  final List<PricePoint> history;
 
   factory InvestmentReturn.fromJson(Map<String, dynamic> json) => InvestmentReturn(
         code: json['code'] as String,
@@ -200,6 +214,10 @@ class InvestmentReturn {
         change: json['change'] == null ? null : double.parse(json['change'].toString()),
         startDate: json['start_date'] == null ? null : parseIsoDate(json['start_date'] as String),
         endDate: json['end_date'] == null ? null : parseIsoDate(json['end_date'] as String),
+        history: [
+          for (final point in json['history'] as List? ?? const [])
+            PricePoint.fromJson(Map<String, dynamic>.from(point as Map)),
+        ],
       );
 }
 

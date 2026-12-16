@@ -53,20 +53,21 @@ class _MarketTabState extends ConsumerState<MarketTab> {
   }
 
   Future<void> _load() async {
+    final kind = _kind;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final items = await ref.read(marketApiProvider).items(type: _kind);
-      if (!mounted) return;
+      final items = await ref.read(marketApiProvider).items(type: kind);
+      if (!mounted || kind != _kind) return;
       setState(() {
         _items = items;
         _loading = false;
         _loaded = true;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || kind != _kind) return;
       setState(() {
         _error = ApiException.from(error).message;
         _loading = false;

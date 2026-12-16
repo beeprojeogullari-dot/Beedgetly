@@ -3,9 +3,24 @@ from decimal import Decimal
 
 import httpx
 
-from app.services.investments import build_returns, year_change
+from app.services.investments import build_returns, month_end_closes, per_gram, year_change
 from app.services import investments
 from tests.test_transactions import register
+
+
+def test_month_end_closes_skip_the_open_month() -> None:
+    closes = month_end_closes(
+        [
+            (date(2026, 9, 30), Decimal("9")),
+            (date(2026, 10, 10), Decimal("10")),
+            (date(2026, 10, 31), Decimal("12")),
+            (date(2026, 11, 28), Decimal("15")),
+        ],
+        date(2026, 11, 28),
+        count=2,
+    )
+    assert closes == [(date(2026, 9, 30), Decimal("9")), (date(2026, 10, 31), Decimal("12"))]
+    assert per_gram([(date(2026, 10, 31), Decimal("74000"))]) == [(date(2026, 10, 31), Decimal("74.00"))]
 
 
 def test_year_change_uses_the_earlier_business_day_and_rounds() -> None:
@@ -51,8 +66,9 @@ def test_a_failed_source_leaves_the_other_assets() -> None:
     ]
     result = build_returns(fx, None, bist, btc, date(2026, 11, 28))
     by_code = {item.code: item for item in result.items}
-    assert [item.code for item in result.items] == ["usd", "eur", "gold", "btc", "bist"]
+    assert [item.code for item in result.items] == ["usd", "eur", "gold", "silver", "btc", "bist"]
     assert by_code["gold"].change is None
+    assert by_code["silver"].change is None
     assert by_code["gold"].start_date is None
     assert by_code["usd"].change == Decimal("25.00")
     assert by_code["eur"].change == Decimal("25.00")

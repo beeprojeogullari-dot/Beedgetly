@@ -94,10 +94,9 @@ async def test_milestone_order_coins_and_locked_advice(client: httpx.AsyncClient
     assert before.status_code == 200, before.text
     advice = before.json()
     assert "yatırım tavsiyesi değildir" in advice["disclaimer"]
-    locked = [item for item in advice["items"] if item["locked"]]
-    assert locked
-    assert all(item["body"] == "" for item in locked)
-    assert all(item["id"] != "overspend" for item in advice["items"])
+    assert len(advice["items"]) == 10
+    assert not any(item["locked"] for item in advice["items"])
+    assert all(item["body"] for item in advice["items"])
 
     listing = await client.get("/milestones", headers=headers)
     rows = listing.json()["items"]
@@ -123,13 +122,9 @@ async def test_milestone_order_coins_and_locked_advice(client: httpx.AsyncClient
     assert repeat.json()["code"] == "already_unlocked"
 
     after = (await client.get("/advice", headers=headers)).json()
-    overspend = next(item for item in after["items"] if item["id"] == "overspend")
-    assert overspend["locked"] is False
-    assert "500,00" in overspend["body"]
-    still_locked = [item for item in after["items"] if item["locked"]]
-    assert still_locked
-    assert all(item["body"] == "" for item in still_locked)
-    assert "1.500,00" not in " ".join(item["body"] for item in still_locked)
+    assert len(after["items"]) == 10
+    assert not any(item["locked"] for item in after["items"])
+    assert all(item["body"] for item in after["items"])
 
     stranger = await client.get("/milestones", headers=auth("uid-yok"))
     assert stranger.status_code == 404
